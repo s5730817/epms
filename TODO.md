@@ -3,7 +3,7 @@
 [+] - Print json data in a table 
     [] - Need to look into nested data
 [+] - Add part documentation link update
-[] - Refactor Jinja template for part
+[+] - Refactor Jinja template for part
 [] - Fetch documentation from link provided
 [] - Change part interface
 [] - Check if someone can change part documentation even if part doesn't belong to them
@@ -15,7 +15,7 @@
 [+] - Get rid of duplicate functionality between datasheet upload and update routes...
 [] - Check/validate frontend field inputs
 [] - Disable upload/update button while on-load/ if no file present
-
+[] - Should I keep all the files? Only the latest one?
 [] - Action logging?
 [] - Add google and microsoft authentication
 

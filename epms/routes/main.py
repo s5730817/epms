@@ -52,7 +52,7 @@ def get_item(part_id):
     part_data_file = collection.find_one({"part_id": {"$eq": part_id}})
     part_data = part_data_file["data"] if part_data_file is not None else None
     part = db.session.execute(part_query).first()
-    part_data_json = json.loads(part_data) if part_data else None
+    part_data_json = part_data if part_data else None
     
     return render_template("part.html", part=part, part_data=part_data_json)
 
@@ -120,17 +120,13 @@ def add_part_post():
     return redirect(url_for("main.get_categories"))
 
 
-def compile_part_data(part_id, filepath):
+def compile_part_data(filepath):
     with pdfplumber.open(filepath) as pdf:
         text = extract_text(pdf)
         data = ""
         for page in text:
             data += page["text"]
         part_data = parse_datasheet(data)
-        try:
-            part_id = int(part_id)
-        except:
-            print("Something aint right bro")
 
         return part_data
 
@@ -140,8 +136,8 @@ def save_file(file):
     if file and file.filename:
         filepath = os.path.join(UPLOAD_FOLDER, secure_filename(file.filename))
         file.save(filepath)
-
     return filepath    
+
 
 def remove_file(filepath):
     try:
@@ -153,29 +149,39 @@ def remove_file(filepath):
         print(f"Error deleting file: {e}")
 
 
+def get_data_from_request(request):
+    file = request.files.get("part_datasheet")
+    part_id = int(request.args.get("part_id", None))
+    if not file.filename:
+        return None
+    filepath = save_file(file)
+    part_data = compile_part_data(filepath)
+    return {"filepath": filepath, "part_id": part_id, "part_data": part_data}
+
+
 @main_bp.route("/update_datasheet", methods=["POST"])
 @login_required
-def update_datasheet():
-    file = request.files.get("part_datasheet")
-    filepath = save_file(file)
-    part_id = int(request.args.get("part_id", None))
-    part_data = compile_part_data(part_id, filepath)
-    remove_file(filepath)
-    query_filter = {"part_id": part_id}
-    update_operation = {"$set": {"data": part_data}}
-    collection.update_one(query_filter, update_operation)
-
-    return redirect(url_for("main.get_categories"))
-
-
-@main_bp.route("/upload_datasheet", methods=["POST"])
-@login_required
 def upload_datasheet():
-    file = request.files.get("part_datasheet")
-    part_id = int(request.args.get("part_id", None))
-    filepath = save_file(file)
-    part_data = compile_part_data(part_id, filepath)
-    remove_file(filepath)
-    collection.insert_one(part_data)
-    return redirect(url_for("main.get_categories"))
+    file_data = get_data_from_request(request)
+    if file_data is None:
+        return redirect(url_for("main.get_item", part_id=part_id))
+    part_data = json.loads(file_data["part_data"])
+    filepath = file_data["filepath"]
+    part_id = file_data["part_id"]
+    print(f"Part data: {part_data}, type: {type(part_data)}")
+
+    print(f"Part data req: {request.args.get("part_data")}")
+    if request.args.get("part_data") is None:
+        data_record = {"part_id": part_id, "data": part_data}
+        collection.insert_one(data_record)
+    else:
+        query_filter = {"part_id": part_id}
+        update_operation = {"$set": {"data": part_data}}
+        collection.update_one(query_filter, update_operation)
+ 
+    print(type(request.form.get("file_keep")))
+    if not request.form.get("file_keep"):
+        remove_file(filepath)
+
+    return redirect(url_for("main.get_item", part_id=part_id))
 
