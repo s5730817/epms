@@ -4,19 +4,31 @@
     [] - Need to look into nested data
 [+] - Add part documentation link update
 [+] - Refactor Jinja template for part
-[] - Fetch documentation from link provided
-[] - Change part interface
-[] - Check if someone can change part documentation even if part doesn't belong to them
-[] - Think about how to minimise part duplication when deployed in cloud, e.g. use names and documentation links?
+[+] - Make a "Keep file?" flag (keep/remove after parsing)
+    [+] - Make sure documentation is removed/kept after parsing
+[+] - Get rid of duplicate functionality between datasheet upload and update routes...
+
+[] - Work on frontend
+    [] - Change part interface
+    [] - Change menu interface
+    [] - Change login interface
 [] - Add option to deploy with local or cloud llm for data parsing
     [] - Call cloud inference? (Huggingface needs subscription for inference)
-[] - Make a "Keep file?" flag (keep/remove after parsing)
-    [] - Make sure documentation is removed/kept after parsing
-[+] - Get rid of duplicate functionality between datasheet upload and update routes...
+[] - Move uploads folder
 [] - Check/validate frontend field inputs
 [] - Disable upload/update button while on-load/ if no file present
 [] - Should I keep all the files? Only the latest one?
 [] - Action logging?
 [] - Add google and microsoft authentication
-
 [] - Make sense of project structure
+[] - Add tests
+[?] - Fetch documentation from link provided
+
+[x] - Think about how to minimise part duplication when deployed in cloud, e.g. use names and documentation links?
+    [x] - Make a autocomplete/typeahead pattern
+    [Thought] - Probably a bad idea for the scale of the app, considering I'll need to keep separate part description for each user
+                E.g. if one user changes document for a part, it'll change for everyone
+                Which would mean keeping user_id in mongo with each record
+
+[x] - Check if someone can change part documentation even if part doesn't belong to them
+    [Thought] - Falls under security testing, will cover in tests
