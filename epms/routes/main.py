@@ -131,7 +131,7 @@ def compile_part_data(filepath):
         return part_data
 
 def save_file(file):
-    UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
+    UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../uploads")
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
     if file and file.filename:
         filepath = os.path.join(UPLOAD_FOLDER, secure_filename(file.filename))
