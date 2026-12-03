@@ -3,6 +3,7 @@ from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from epms.extensions import login_manager, db
 from epms.models import User
+from ..modules.oauth_register import oauth
 
 auth = Blueprint("auth", __name__)
 
@@ -41,7 +42,7 @@ def login_post():
         flash("Invalid login credentials")
         return redirect(url_for("auth.login"))
     login_user(user, remember=remember)
-    return redirect(url_for("main.categories"))
+    return redirect(url_for("main.get_categories"))
 
 @auth.route("/signup", methods=["GET"])
 def signup():
@@ -73,3 +74,25 @@ def logout():
     logout_user()
     inject_globals()
     return redirect(url_for("auth.login"))
+
+@auth.route("/auth/<provider>/callback")
+def oauth_callback(provider):
+    token = getattr(auth, provider).authorize_access_token()
+    claims = getattr(oauth, provider).parse_id_token(token)
+
+    email = claims["email"]
+    sub = claims["sub"]
+
+    col = getattr(User, f"{provider}_id")
+    user = User.query.filter(col == sub).first()
+
+    if not user:
+        user = User.query.filter(email = email).first()
+        if not user:
+            user = User(email=email)
+            db.session.add(user)
+        setattr(user, f"{provider}_id", sub)
+
+    db.session.commit()
+    login_user(user, remember=True)
+    return redirect(url_for("main.get_categories"))

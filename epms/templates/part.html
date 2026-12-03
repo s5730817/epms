@@ -2,13 +2,48 @@
 {% block content %}
 <h1>{{ part.name }}</h1>
 <p>Qtt: {{ part.quantity }}</p>
-<p>
-    Change qtt: 
-    <form method="POST" action="/change_qtt">
+ 
+    <form method="POST" action="{{ url_for('main.update_part_qtt', part_id = part.id) }}">
         <input type="number" name="new_qtt">
-        <input hidden name="part_id" type="number" value="{{ part.id }}">
-        <button type="submit">C</button>
+        <button type="submit">Update quantity</button>
     </form>
-</p>
+
+    {%- if part_data is none -%}
+        {%- set label = "Upload" -%}
+    {%- else -%}
+        {%- set label = "Update" -%}
+    {%- endif -%}
+
+    <h2>Upload datasheet</h2>
+    <form enctype="multipart/form-data" method="POST" action="{{ url_for('main.upload_datasheet', part_id = part.id, part_data=part_data) }}">
+        <input type="file" name="part_datasheet" accept=".pdf">
+        <input type="submit" value="{{ label }}">
+        <p>Keep file?</p><input type="checkbox" name="file_keep" checked>
+    </form>
+
 <p>Documentation: {{ part.doc_link }}</p>
+<form method="POST" action="{{ url_for('main.update_part_link', part_id = part.id) }}">
+    <p>Update doc link:</p>
+    <input type="url" name="new_link">
+    <button type="submit">Update</button>
+</form>
+<h2>Part data extracted</h2>
+{% if part_data != None %}
+<table border="5">
+    <tr>
+        <th>Key</th>
+        <th>Value</th>
+    </tr>
+    {% for key in part_data %}
+        <tr>
+            <th>{{ key }}</th>
+            <th>{{ part_data[key] }}</th>
+        </tr>
+    {% endfor %}
+    
+</table>
+{% else %}
+<p>No data yet...</p>
+{% endif %}
+
 {% endblock %}
