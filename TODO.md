@@ -7,6 +7,7 @@
 [+] - Make a "Keep file?" flag (keep/remove after parsing)
     [+] - Make sure documentation is removed/kept after parsing
 [+] - Get rid of duplicate functionality between datasheet upload and update routes...
+[+] - Move uploads folder
 
 [] - Work on frontend
     [] - Change part interface
@@ -14,21 +15,22 @@
     [] - Change login interface
 [] - Add option to deploy with local or cloud llm for data parsing
     [] - Call cloud inference? (Huggingface needs subscription for inference)
-[] - Move uploads folder
 [] - Check/validate frontend field inputs
+[] - Pop ups in case of an error
 [] - Disable upload/update button while on-load/ if no file present
 [] - Should I keep all the files? Only the latest one?
 [] - Action logging?
 [] - Add google and microsoft authentication
 [] - Make sense of project structure
 [] - Add tests
-[?] - Fetch documentation from link provided
 
-[x] - Think about how to minimise part duplication when deployed in cloud, e.g. use names and documentation links?
-    [x] - Make a autocomplete/typeahead pattern
+[?] - Fetch documentation from link provided
+[?] - Think about how to minimise part duplicates, e.g. use names and documentation links to find existing part?
+    [?] - Make a autocomplete/typeahead pattern
     [Thought] - Probably a bad idea for the scale of the app, considering I'll need to keep separate part description for each user
                 E.g. if one user changes document for a part, it'll change for everyone
                 Which would mean keeping user_id in mongo with each record
+    [Thought] - Actually, a part from one manufacturer is going to have one datasheet anyway, and manufacturer name can be noted in the name, so, part can be searched up and already have documentation provided without an option to change it.
 
 [x] - Check if someone can change part documentation even if part doesn't belong to them
     [Thought] - Falls under security testing, will cover in tests
