@@ -1,18 +1,44 @@
 {% extends "base.html" %}
+{% block title %}Inventory | EPMS{% endblock %}
 {% block content %}
-<table border="5">
-    <tr>
-        <th>Name</th>
-        <th>Qtt</th>
-        <th>Doc lnk</th>
-    </tr>
-{% for part, quantity in user_category_parts %}
-    <tr>
-        <td>{{ part.name }}</td>
-        <td>{{ quantity }}</td>
-        <td><a href="{{ part.doc_link }}">{{ part.doc_link }}</a></td>
-        <td><a href="./part/{{ part.id }}"> >> </a></td> 
-    </tr>
-{% endfor %}
-</table>
+<div class="page-header">
+    <div>
+        <h1>Category inventory</h1>
+        <p>Parts currently available in your stock.</p>
+    </div>
+    <a class="button secondary" href="{{ url_for('main.get_categories') }}">&larr; All categories</a>
+</div>
+
+<section class="card table-card">
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Part name</th>
+                    <th>Quantity</th>
+                    <th>Documentation</th>
+                    <th><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for part, quantity in user_category_parts %}
+                    <tr>
+                        <td><strong>{{ part.name }}</strong></td>
+                        <td>{{ quantity }}</td>
+                        <td>
+                            {% if part.doc_link %}
+                                <a href="{{ part.doc_link }}" target="_blank" rel="noopener">Open datasheet</a>
+                            {% else %}
+                                <span>Not added</span>
+                            {% endif %}
+                        </td>
+                        <td><a class="table-action" href="{{ url_for('main.get_item', part_id=part.id) }}">Details</a></td>
+                    </tr>
+                {% else %}
+                    <tr><td class="empty-state" colspan="4">No parts in this category yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 {% endblock %}

@@ -1,7 +1,34 @@
 {% extends "base.html" %}
+{% block title %}{{ category.name }} | EPMS{% endblock %}
 {% block content %}
-<h1> {{ category.name }} </h1>
-{% for part in category.parts %}
-    <p>{{ part.name }} {{ part.doc_link }}</p>
-{% endfor %}
+<div class="page-header">
+    <div>
+        <h1>{{ category.name }}</h1>
+        <p>Parts available in this category.</p>
+    </div>
+    <a class="button secondary" href="{{ url_for('main.get_categories') }}">&larr; All categories</a>
+</div>
+<section class="card table-card">
+    <div class="table-wrapper">
+        <table>
+            <thead><tr><th>Part name</th><th>Documentation</th></tr></thead>
+            <tbody>
+                {% for part in category.parts %}
+                    <tr>
+                        <td><strong>{{ part.name }}</strong></td>
+                        <td>
+                            {% if part.doc_link %}
+                                <a href="{{ part.doc_link }}" target="_blank" rel="noopener">Open datasheet</a>
+                            {% else %}
+                                <span>Not added</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td class="empty-state" colspan="2">No parts in this category yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 {% endblock %}

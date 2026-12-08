@@ -1,10 +1,24 @@
 {% extends "base.html" %}
+{% block title %}Categories | EPMS{% endblock %}
 {% block content %}
-<h1>Categories</h1>
-<a href="/add_part">Add part</a>
-<ul>
-    {% for cat in categories %}
-    <a href="categories/{{ cat.id }}">{{ cat.name }}</a>
+<div class="page-header">
+    <div>
+        <h1>Parts categories</h1>
+        <p>Browse your inventory by component type.</p>
+    </div>
+    <a class="button" href="{{ url_for('main.add_part') }}">+ Add part</a>
+</div>
+
+<ul class="category-grid">
+    {% for category in categories %}
+        <li>
+            <a class="category-card" href="{{ url_for('main.get_category', cat_id=category.id) }}">
+                <strong>{{ category.name }}</strong>
+                <span>View parts &rarr;</span>
+            </a>
+        </li>
+    {% else %}
+        <li class="card empty-state">No categories have been added yet.</li>
     {% endfor %}
 </ul>
 {% endblock %}

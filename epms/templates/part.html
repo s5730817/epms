@@ -1,49 +1,88 @@
 {% extends "base.html" %}
+{% block title %}{{ part.name }} | EPMS{% endblock %}
 {% block content %}
-<h1>{{ part.name }}</h1>
-<p>Qtt: {{ part.quantity }}</p>
- 
-    <form method="POST" action="{{ url_for('main.update_part_qtt', part_id = part.id) }}">
-        <input type="number" name="new_qtt">
-        <button type="submit">Update quantity</button>
-    </form>
+{% set upload_label = "Update datasheet" if part_data is not none else "Upload datasheet" %}
+<div class="page-header">
+    <div>
+        <h1>{{ part.name }}</h1>
+        <p>Manage stock, documentation, and extracted part data.</p>
+    </div>
+    <a class="button secondary" href="{{ url_for('main.get_categories') }}">&larr; Categories</a>
+</div>
 
-    {%- if part_data is none -%}
-        {%- set label = "Upload" -%}
-    {%- else -%}
-        {%- set label = "Update" -%}
-    {%- endif -%}
+<div class="detail-grid">
+    <section class="card">
+        <div class="card-content">
+            <h2 class="section-title">Stock quantity</h2>
+            <div class="metadata-row">
+                <span>Currently available</span>
+                <strong>{{ part.quantity }}</strong>
+            </div>
+            <form class="inline-form" method="POST" action="{{ url_for('main.update_part_qtt', part_id=part.id) }}">
+                <div class="form-group">
+                    <label for="new-quantity">New quantity</label>
+                    <input id="new-quantity" type="number" name="new_qtt" min="0" value="{{ part.quantity }}" required>
+                </div>
+                <button type="submit">Update</button>
+            </form>
+        </div>
+    </section>
 
-    <h2>Upload datasheet</h2>
-    <form enctype="multipart/form-data" method="POST" action="{{ url_for('main.upload_datasheet', part_id = part.id, part_data=part_data) }}">
-        <input type="file" name="part_datasheet" accept=".pdf">
-        <input type="submit" value="{{ label }}">
-        <p>Keep file?</p><input type="checkbox" name="file_keep" checked>
-    </form>
+    <section class="card">
+        <div class="card-content">
+            <h2 class="section-title">Documentation link</h2>
+            <p>
+                {% if part.doc_link %}
+                    <a href="{{ part.doc_link }}" target="_blank" rel="noopener">Open current documentation &rarr;</a>
+                {% else %}
+                    No documentation link has been added.
+                {% endif %}
+            </p>
+            <form class="form-stack" method="POST" action="{{ url_for('main.update_part_link', part_id=part.id) }}">
+                <div class="form-group">
+                    <label for="new-link">Documentation URL</label>
+                    <input id="new-link" type="url" name="new_link" value="{{ part.doc_link or '' }}" placeholder="https://example.com/datasheet.pdf">
+                </div>
+                <button type="submit">Save link</button>
+            </form>
+        </div>
+    </section>
 
-<p>Documentation: {{ part.doc_link }}</p>
-<form method="POST" action="{{ url_for('main.update_part_link', part_id = part.id) }}">
-    <p>Update doc link:</p>
-    <input type="url" name="new_link">
-    <button type="submit">Update</button>
-</form>
-<h2>Part data extracted</h2>
-{% if part_data != None %}
-<table border="5">
-    <tr>
-        <th>Key</th>
-        <th>Value</th>
-    </tr>
-    {% for key in part_data %}
-        <tr>
-            <th>{{ key }}</th>
-            <th>{{ part_data[key] }}</th>
-        </tr>
-    {% endfor %}
-    
-</table>
-{% else %}
-<p>No data yet...</p>
-{% endif %}
+    <section class="card wide">
+        <div class="card-content">
+            <h2 class="section-title">Datasheet</h2>
+            <form class="form-stack" enctype="multipart/form-data" method="POST" action="{{ url_for('main.upload_datasheet', part_id=part.id, part_data=part_data) }}">
+                <div class="form-group">
+                    <label for="part-datasheet">PDF file</label>
+                    <input id="part-datasheet" type="file" name="part_datasheet" accept="application/pdf,.pdf" required>
+                </div>
+                <label class="checkbox-row">
+                    <input type="checkbox" name="file_keep" checked>
+                    Keep the uploaded file on the server
+                </label>
+                <button type="submit">{{ upload_label }}</button>
+            </form>
+        </div>
+    </section>
 
+    <section class="card table-card wide">
+        <div class="card-content">
+            <h2 class="section-title">Extracted part data</h2>
+        </div>
+        {% if part_data is not none %}
+            <div class="table-wrapper">
+                <table>
+                    <thead><tr><th>Property</th><th>Value</th></tr></thead>
+                    <tbody>
+                        {% for key, value in part_data.items() %}
+                            <tr><td><strong>{{ key }}</strong></td><td>{{ value }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">No data extracted yet. Upload a datasheet to get started.</div>
+        {% endif %}
+    </section>
+</div>
 {% endblock %}
