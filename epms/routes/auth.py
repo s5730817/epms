@@ -38,7 +38,7 @@ def login_post():
     remember = True if request.form.get("remember") else False
     user = User.query.filter_by(email=email).first()
     print(user)
-    if not user or not check_password_hash(user.password, password):
+    if not user or not check_password_hash(user.password_hash, password):
         flash("Invalid login credentials")
         return redirect(url_for("auth.login"))
     login_user(user, remember=remember)
@@ -60,7 +60,7 @@ def signup_post():
         flash("Account with this email already exists")
         return redirect(url_for("auth.login"))
 
-    new_user = User(username=username, email=email, password=generate_password_hash(password=password))
+    new_user = User(username=username, email=email, password_hash=generate_password_hash(password=password))
     print("Account created")
     print(new_user)
     db.session.add(new_user)

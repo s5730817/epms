@@ -170,7 +170,7 @@ def upload_datasheet():
     part_id = file_data["part_id"]
     print(f"Part data: {part_data}, type: {type(part_data)}")
 
-    print(f"Part data req: {request.args.get("part_data")}")
+    print(f"Part data req: {request.args.get('part_data')}")
     if request.args.get("part_data") is None:
         data_record = {"part_id": part_id, "data": part_data}
         collection.insert_one(data_record)

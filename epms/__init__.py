@@ -14,7 +14,8 @@ def register_extensions(app):
     app.register_blueprint(main_blueprint, url_prefix="/")
     
     login_manager.init_app(app)    
-    init_oauth(app)
+    # Commented out for now as will need to be fixed
+    #init_oauth(app)
 
 def create_app(config_file=config):
     app =  Flask(__name__)
