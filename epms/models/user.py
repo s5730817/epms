@@ -1,11 +1,6 @@
 from epms.extensions import db
-from epms.models import *
 from flask_login import UserMixin
-from epms.extensions import login_manager
 
-@login_manager.user_loader
-def get_user(id):
-    return User.query.get(int(id))
 
 class User(db.Model, UserMixin):
     tablename = "__users__"

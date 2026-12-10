@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
-from flask_login import login_user, logout_user, login_required, current_user
+from flask_login import login_user, logout_user, login_required
 from werkzeug.security import generate_password_hash, check_password_hash
 from epms.extensions import login_manager, db
 from epms.models import User
@@ -10,16 +10,10 @@ auth = Blueprint("auth", __name__)
 @login_manager.user_loader
 def load_user(user_id):
     try:
-        return User.query.get(int(user_id))
-    except:
-        print("Couldn't load user")
-        flash("Couldn't load user")
-        return redirect(url_for("auth.login"))
-
-
-@auth.app_context_processor
-def inject_globals():
-    return dict(is_logged=current_user.is_authenticated)
+        user_id = int(user_id)
+    except (TypeError, ValueError):
+        return None
+    return db.session.get(User, user_id)
 
 
 @auth.route("/login")
@@ -72,7 +66,6 @@ def signup_post():
 @login_required
 def logout():
     logout_user()
-    inject_globals()
     return redirect(url_for("auth.login"))
 
 @auth.route("/auth/<provider>/callback")
