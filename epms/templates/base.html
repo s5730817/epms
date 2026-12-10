@@ -1,18 +1,39 @@
 <!DOCTYPE html>
-<html>
-    <header>
-        <meta charset="utf-8">
-    </header>
-    <body>
-        <nav>
-            {%- if not is_logged -%}
-            <a href="/login">Login</a>            
-            <a href="/signup">Sign up</a>
-            {%- else -%}
-            <a href="/logout">Log out</a>
-            <a href="/categories">Categories</a>
-            {%- endif -%}
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>{% block title %}EPMS{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='js/search.js') }}" defer></script>   
+</head>
+<body>
+    <header class="site-header">
+        <nav class="navbar" aria-label="Main navigation">
+            <a class="brand" href="{{ url_for('main.get_categories') if is_logged else url_for('auth.login') }}">
+                <span>EPMS</span> Inventory
+            </a>
+            <div class="nav-links">
+                {% if not is_logged %}
+                    <a href="{{ url_for('auth.login') }}">Login</a>
+                    <a class="nav-primary" href="{{ url_for('auth.signup') }}">Sign up</a>
+                {% else %}
+                    <a href="{{ url_for('main.get_categories') }}">Categories</a>
+                    <a href="{{ url_for('main.add_part') }}">Add part</a>
+                    <a href="{{ url_for('auth.logout') }}">Log out</a>
+                {% endif %}
+            </div>
         </nav>
+    </header>
+
+    <main class="page-shell{% block shell_class %}{% endblock %}">
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="notice" role="alert">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
         {% block content %}{% endblock %}
-    </body>
+    </main>
+</body>
 </html>

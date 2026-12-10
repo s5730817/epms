@@ -8,11 +8,12 @@
     [+] - Make sure documentation is removed/kept after parsing
 [+] - Get rid of duplicate functionality between datasheet upload and update routes...
 [+] - Move uploads folder
+[+] - Work on frontend
+    [+] - Change part interface
+    [+] - Change menu interface
+    [+] - Change login interface
+[+] - Part quick search
 
-[] - Work on frontend
-    [] - Change part interface
-    [] - Change menu interface
-    [] - Change login interface
 [] - Add option to deploy with local or cloud llm for data parsing
     [] - Call cloud inference? (Huggingface needs subscription for inference)
 [] - Check/validate frontend field inputs

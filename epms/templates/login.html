@@ -1,19 +1,34 @@
 {% extends "base.html" %}
+{% block title %}Login | EPMS{% endblock %}
+{% block shell_class %} narrow{% endblock %}
 {% block content %}
-<h1>Login</h1>
-<form method="POST" action="/login">
-    <input type="email" name="email" placeholder="email" autofocus="">
-    <input type="password" name="password" placeholder="password">
-    <p>Remember me <input type="checkbox" name="remember"></p>
-    <button type="submit">Login</button>
-</form>
+<section class="card auth-card">
+    <div class="card-content">
+        <div class="auth-heading">
+            <h1>Welcome back</h1>
+            <p>Sign in to manage your electronic parts.</p>
+        </div>
+        <form class="form-stack" method="POST" action="{{ url_for('auth.login_post') }}">
+            <div class="form-group">
+                <label for="email">Email address</label>
+                <input id="email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required autofocus>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+            </div>
+            <label class="checkbox-row">
+                <input type="checkbox" name="remember">
+                Keep me signed in
+            </label>
+            <button class="full" type="submit">Login</button>
+        </form>
 
-<p>For test purposes accounts are:</p>
-<p>alice@test.com</p>
-<p>bob@test.com</p>
-<p>simon@test.com</p>
-<p>henry@test.com</p>
-<p>andrew@test.com</p>
-<p>steve@test.com</p>
-<h3>Passwords are names in lowercase</h3>
+        <div class="demo-accounts">
+            <h3>Demo accounts</h3>
+            <p>alice, bob, simon, henry, andrew, or steve at <strong>@test.com</strong></p>
+            <p>The password is the account name in lowercase.</p>
+        </div>
+    </div>
+</section>
 {% endblock %}

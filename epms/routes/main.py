@@ -131,7 +131,7 @@ def compile_part_data(filepath):
         return part_data
 
 def save_file(file):
-    UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
+    UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../uploads")
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
     if file and file.filename:
         filepath = os.path.join(UPLOAD_FOLDER, secure_filename(file.filename))
@@ -170,7 +170,7 @@ def upload_datasheet():
     part_id = file_data["part_id"]
     print(f"Part data: {part_data}, type: {type(part_data)}")
 
-    print(f"Part data req: {request.args.get("part_data")}")
+    print(f"Part data req: {request.args.get('part_data')}")
     if request.args.get("part_data") is None:
         data_record = {"part_id": part_id, "data": part_data}
         collection.insert_one(data_record)
@@ -185,3 +185,18 @@ def upload_datasheet():
 
     return redirect(url_for("main.get_item", part_id=part_id))
 
+@main_bp.route("/api/suggest")
+@login_required
+def suggest():
+    q = request.args.get("q", "").lower()
+    if len(q) < 2:
+        return jsonify([])
+
+    results = (
+        Part.query
+        .filter(Part.name.ilike(f"%{q}%"))
+        .limit(5)
+        .all()
+    )
+    print([{"name":p.name, "part_id":p.id} for p in results])
+    return jsonify([{"name":p.name, "part_id":p.id} for p in results])
