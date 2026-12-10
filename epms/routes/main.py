@@ -185,3 +185,18 @@ def upload_datasheet():
 
     return redirect(url_for("main.get_item", part_id=part_id))
 
+@main_bp.route("/api/suggest")
+@login_required
+def suggest():
+    q = request.args.get("q", "").lower()
+    if len(q) < 2:
+        return jsonify([])
+
+    results = (
+        Part.query
+        .filter(Part.name.ilike(f"%{q}%"))
+        .limit(5)
+        .all()
+    )
+    print([{"name":p.name, "part_id":p.id} for p in results])
+    return jsonify([{"name":p.name, "part_id":p.id} for p in results])

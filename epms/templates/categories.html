@@ -8,7 +8,8 @@
     </div>
     <a class="button" href="{{ url_for('main.add_part') }}">+ Add part</a>
 </div>
-
+<input id="search" type="text"></input>
+<ul id="suggestions"></ul>
 <ul class="category-grid">
     {% for category in categories %}
         <li>
