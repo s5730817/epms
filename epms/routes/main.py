@@ -49,9 +49,11 @@ def get_item(part_id):
             .join(UserStock, UserStock.part_id == Part.id)
             .where(UserStock.user_id == current_user.id, Part.id == part_id)
         )
+    part = db.session.execute(part_query).first()
+    part = part if part else db.session.get(Part, part_id)
+
     part_data_file = collection.find_one({"part_id": {"$eq": part_id}})
     part_data = part_data_file["data"] if part_data_file is not None else None
-    part = db.session.execute(part_query).first()
     part_data_json = part_data if part_data else None
     
     return render_template("part.html", part=part, part_data=part_data_json)
@@ -62,6 +64,12 @@ def update_part_qtt():
     new_qtt = int(request.form.get("new_qtt"))
     part_id = int(request.args.get("part_id"))
     entry = db.session.get(UserStock, (current_user.id, part_id))
+    if not entry:
+        entry = UserStock(
+            user_id=current_user.id, 
+            part_id=part_id
+        )
+        db.session.add(entry)
     entry.quantity = new_qtt
     db.session.commit()
     return redirect(url_for("main.get_item", part_id=part_id))
