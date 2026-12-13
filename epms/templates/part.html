@@ -51,7 +51,7 @@
     <section class="card wide">
         <div class="card-content">
             <h2 class="section-title">Datasheet</h2>
-            <form class="form-stack" enctype="multipart/form-data" method="POST" action="{{ url_for('main.upload_datasheet', part_id=part.id, part_data=part_data) }}">
+            <form class="form-stack" id="upload-form" enctype="multipart/form-data" method="POST" action="{{ url_for('main.upload_datasheet', part_id=part.id, part_data=part_data) }}">
                 <div class="form-group">
                     <label for="part-datasheet">PDF file</label>
                     <input id="part-datasheet" type="file" name="part_datasheet" accept="application/pdf,.pdf" required>
@@ -60,8 +60,21 @@
                     <input type="checkbox" name="file_keep" checked>
                     Keep the uploaded file on the server
                 </label>
-                <button type="submit">{{ upload_label }}</button>
+                <button id="submit-btn" type="submit">{{ upload_label }}</button>
             </form>
+            <script>
+                const fileInput = document.getElementById("part-datasheet");
+                const submitBtn = document.getElementById("submit-btn");
+                const form  = document.getElementById("upload-form");
+
+                fileInput.addEventListener("change", () => {
+                    submitBtn.disabled = !fileInput.files.length;
+                });
+
+                form.addEventListener("submit", () => {
+                    submitBtn.disabled = true;
+                });   
+            </script>
         </div>
     </section>
 

@@ -181,6 +181,12 @@ input[type="submit"]:hover {
     width: 100%;
 }
 
+button:disabled {
+  background-color: #ccc;
+  color: #666;
+  cursor: not-allowed;
+}   
+
 .notice {
     margin-bottom: 18px;
     padding: 10px 12px;
