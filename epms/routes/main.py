@@ -1,7 +1,8 @@
-from flask import Blueprint, render_template, request, redirect, url_for, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash
 from epms.models import *
 from epms.extensions import db, mongo_client
 from epms.modules.pdf_extract import extract_text
+import pdfplumber
 from epms.modules.llm_client import parse_document
 from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
@@ -60,6 +61,7 @@ def get_item(part_id):
 
 
 @main_bp.route("/update_part_qtt", methods=["POST"])
+@login_required
 def update_part_qtt():
     new_qtt = int(request.form.get("new_qtt"))
     part_id = int(request.args.get("part_id"))
@@ -81,6 +83,7 @@ def validate_link(link):
 
 
 @main_bp.route("/update_part_link", methods=["POST"])
+@login_required
 def update_part_link():
     new_link = request.form.get("new_link")
     part_id = int(request.args.get("part_id"))
@@ -89,7 +92,7 @@ def update_part_link():
     entry.doc_link = new_link
     db.session.commit()
     print("Link updated")
-    return redirect(url_for("main.get_item", part_id=part_id))
+    return redirect(url_for("main.get_item", part_id=part_id, is_admin=current_user.is_admin))
 
 
 @main_bp.route("/add_part", methods=["GET"])
@@ -208,3 +211,5 @@ def suggest():
     )
     print([{"name":p.name, "part_id":p.id} for p in results])
     return jsonify([{"name":p.name, "part_id":p.id} for p in results])
+
+
