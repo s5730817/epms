@@ -231,8 +231,7 @@ def seed_db(db):
 
     user_objects = []
 
-    for name in usernames:
-
+    for name in usernames:    
         user = User(
             username=name.lower(),
             email=f"{name.lower()}@test.com",
@@ -240,7 +239,7 @@ def seed_db(db):
                 password=name.lower()
             )
         )
-
+        user.is_admin = user.username == "alice"
         db.session.add(user)
         user_objects.append(user)
 

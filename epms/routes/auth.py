@@ -1,5 +1,5 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
-from flask_login import login_user, logout_user, login_required
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
+from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from epms.extensions import login_manager, db
 from epms.models import User
@@ -23,7 +23,6 @@ def login():
 @auth.route("/")
 def start():
     return redirect(url_for("auth.login"))
-
 
 @auth.route("/login", methods=["POST"])
 def login_post():
