@@ -13,12 +13,13 @@
     [+] - Change menu interface
     [+] - Change login interface
 [+] - Part quick search
+[+] - Disable upload/update button while on-load
+[+] - Move LLM to a separate server
 
 [] - Add option to deploy with local or cloud llm for data parsing
     [] - Call cloud inference? (Huggingface needs subscription for inference)
 [] - Check/validate frontend field inputs
 [] - Pop ups in case of an error
-[] - Disable upload/update button while on-load/ if no file present
 [] - Should I keep all the files? Only the latest one?
 [] - Action logging?
 [] - Add google and microsoft authentication

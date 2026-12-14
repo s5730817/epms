@@ -1,8 +1,8 @@
 from flask import Blueprint, render_template, request, redirect, url_for
 from epms.models import *
 from epms.extensions import db, mongo_client
-from epms.modules.pdf_extract import *
-from epms.modules.llm_parse import *
+from epms.modules.pdf_extract import extract_text
+from epms.modules.llm_client import parse_document
 from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 import os
@@ -134,7 +134,7 @@ def compile_part_data(filepath):
         data = ""
         for page in text:
             data += page["text"]
-        part_data = parse_datasheet(data)
+        part_data = parse_document(data)
 
         return part_data
 
