@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for
+from flask import Blueprint, render_template, request, redirect, url_for, jsonify
 from epms.models import *
 from epms.extensions import db, mongo_client
 from epms.modules.pdf_extract import extract_text
