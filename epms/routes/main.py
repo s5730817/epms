@@ -57,7 +57,7 @@ def get_item(part_id):
     part_data = part_data_file["data"] if part_data_file is not None else None
     part_data_json = part_data if part_data else None
     
-    return render_template("part.html", part=part, part_data=part_data_json)
+    return render_template("part.html", part=part, part_data=part_data_json, is_admin=current_user.is_admin)
 
 
 @main_bp.route("/update_part_qtt", methods=["POST"])

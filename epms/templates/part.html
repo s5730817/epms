@@ -2,6 +2,7 @@
 {% block title %}{{ part.name }} | EPMS{% endblock %}
 {% block content %}
 {% set upload_label = "Update datasheet" if part_data is not none else "Upload datasheet" %}
+{% set update_qtt_button_label = "Update quantity" if part.quantity > 0 else "Add to stock" %}
 <div class="page-header">
     <div>
         <h1>{{ part.name }}</h1>
@@ -15,15 +16,24 @@
         <div class="card-content">
             <h2 class="section-title">Stock quantity</h2>
             <div class="metadata-row">
+                {% if part.quantity != 0 %}
                 <span>Currently available</span>
                 <strong>{{ part.quantity }}</strong>
+                {% endif %}
             </div>
             <form class="inline-form" method="POST" action="{{ url_for('main.update_part_qtt', part_id=part.id) }}">
                 <div class="form-group">
-                    <label for="new-quantity">New quantity</label>
+                    {% if part.quantity != 0%}
+                    <label for="new-quantity">Update quantity</label>
                     <input id="new-quantity" type="number" name="new_qtt" min="0" value="{{ part.quantity }}" required>
+                    {% else %}
+                    <input hidden id="new-quantity" type="number" name="new_qtt" value=1>
+                    {% endif %}
+                    {% if part.quantity == 0 %}
+                    <span>Not in stock</span>
+                    {% endif %}
+                    <button type="submit">{{ update_qtt_button_label }}</button>
                 </div>
-                <button type="submit">Update</button>
             </form>
         </div>
     </section>
@@ -33,16 +43,17 @@
             <h2 class="section-title">Documentation link</h2>
             <p>
                 {% if part.doc_link %}
-                    <a href="{{ part.doc_link }}" target="_blank" rel="noopener">Open current documentation &rarr;</a>
+                <a href="{{ part.doc_link }}" target="_blank" rel="noopener">Open current documentation &rarr;</a>
                 {% else %}
-                    No documentation link has been added.
+                No documentation link has been added.
                 {% endif %}
             </p>
             {% if is_admin %}
             <form class="form-stack" method="POST" action="{{ url_for('main.update_part_link', part_id=part.id) }}">
                 <div class="form-group">
                     <label for="new-link">Documentation URL</label>
-                    <input id="new-link" type="url" name="new_link" value="{{ part.doc_link or '' }}" placeholder="https://example.com/datasheet.pdf">
+                    <input id="new-link" type="url" name="new_link" value="{{ part.doc_link or '' }}"
+                        placeholder="https://example.com/datasheet.pdf">
                 </div>
                 <button type="submit">Save link</button>
             </form>
@@ -53,56 +64,67 @@
             {% endif %}
         </div>
     </section>
-
-    {% if is_admin %}
-    <section class="card wide">
-        <div class="card-content">
-            <h2 class="section-title">Datasheet</h2>
-            <form class="form-stack" id="upload-form" enctype="multipart/form-data" method="POST" action="{{ url_for('main.upload_datasheet', part_id=part.id, part_data=part_data) }}">
-                <div class="form-group">
-                    <label for="part-datasheet">PDF file</label>
-                    <input id="part-datasheet" type="file" name="part_datasheet" accept="application/pdf,.pdf" required>
-                </div>
-                <label class="checkbox-row">
-                    <input type="checkbox" name="file_keep" checked>
-                    Keep the uploaded file on the server
-                </label>
-                <button id="submit-btn" type="submit">{{ upload_label }}</button>
-            </form>
-            <script>
-                const fileInput = document.getElementById("part-datasheet");
-                const submitBtn = document.getElementById("submit-btn");
-                const form  = document.getElementById("upload-form");
-
-                fileInput.addEventListener("change", () => {
-                    submitBtn.disabled = !fileInput.files.length;
-                });
-
-                form.addEventListener("submit", () => {
-                    submitBtn.disabled = true;
-                });   
-            </script>
-        </div>
-    </section>
-    {% endif %}
     <section class="card table-card wide">
         <div class="card-content">
             <h2 class="section-title">Extracted part data</h2>
         </div>
         {% if part_data is not none %}
-            <div class="table-wrapper">
-                <table>
-                    <thead><tr><th>Property</th><th>Value</th></tr></thead>
-                    <tbody>
-                        {% for key, value in part_data.items() %}
-                            <tr><td><strong>{{ key }}</strong></td><td>{{ value }}</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Property</th>
+                        <th>Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for key, value in part_data.items() %}
+                    <tr>
+                        <td><strong>{{ key }}</strong></td>
+                        <td>{{ value }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
-            <div class="empty-state">No data extracted yet. Upload a datasheet to get started.</div>
+        <div class="empty-state">No data extracted yet. {% if is_admin %}Upload a datasheet to get started.{% endif %}
+        </div>
         {% endif %}
+        {% if is_admin %}
+        <section class="card wide">
+            <div class="card-content">
+                <h2 class="section-title">Datasheet</h2>
+                <form class="form-stack" id="upload-form" enctype="multipart/form-data" method="POST"
+                    action="{{ url_for('main.upload_datasheet', part_id=part.id, part_data=part_data) }}">
+                    <div class="form-group">
+                        <label for="part-datasheet">PDF file</label>
+                        <input id="part-datasheet" type="file" name="part_datasheet" accept="application/pdf,.pdf"
+                            required>
+                    </div>
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="file_keep" checked>
+                        Keep the uploaded file on the server
+                    </label>
+                    <button id="submit-btn" type="submit">{{ upload_label }}</button>
+                </form>
+                <script>
+                    const fileInput = document.getElementById("part-datasheet");
+                    const submitBtn = document.getElementById("submit-btn");
+                    const form = document.getElementById("upload-form");
+
+                    fileInput.addEventListener("change", () => {
+                        submitBtn.disabled = !fileInput.files.length;
+                    });
+
+                    form.addEventListener("submit", () => {
+                        submitBtn.disabled = true;
+                    });   
+                </script>
+            </div>
+        </section>
+        {% endif %}
+
     </section>
 </div>
 {% endblock %}

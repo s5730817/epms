@@ -15,6 +15,7 @@
 [+] - Part quick search
 [+] - Disable upload/update button while on-load
 [+] - Move LLM to a separate server
+[+] - Minor design changes to part display page
 
 [] - Add option to deploy with local or cloud llm for data parsing
     [] - Call cloud inference? (Huggingface needs subscription for inference)
