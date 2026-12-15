@@ -1,6 +1,14 @@
 from openai import OpenAI
+from dotenv import load_dotenv
+import os
+import requests
 
-client = OpenAI(base_url="http://127.0.0.1:8001/v1", api_key="no-key")
+load_dotenv()
+LOCAL_INFERENCE_URL = os.getenv("local_inference_url")
+INFERENCE_API_KEY = os.getenv("inference_api_key")
+
+client = OpenAI(base_url=LOCAL_INFERENCE_URL+"/v1", api_key=INFERENCE_API_KEY)
+
 
 SYSTEM_PROMPT = """You are an expert in electronic components.
 You are given a datasheet (1 page at a time) for an electronic part.
@@ -20,15 +28,27 @@ def safe_parse(raw: str) -> dict:
     
     return text.strip()
 
+def is_alive():
+    try:
+        res = requests.get(LOCAL_INFERENCE_URL + "/v1/models", timeout=3)
+    except requests.exceptions.RequestException:
+        return False
+    print(res)
+    return res.status_code == 200
+
 def parse_document(text):
-    res = client.chat.completions.create(
-        model="local",
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": text},
-        ],
-        temperature=0,
-        response_format={"type": "json_object"},
-    )
+    try:
+        res = client.chat.completions.create(
+            model="local",
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": text},
+            ],
+            temperature=0,
+            response_format={"type": "json_object"},
+        )
+    except:
+        print("Ooopsie dazies")
+        return "ConnectionError"
     print(safe_parse(res.choices[0].message.content))
     return safe_parse(res.choices[0].message.content)

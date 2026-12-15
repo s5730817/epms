@@ -1,13 +1,10 @@
 from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash
 from epms.models import *
 from epms.extensions import db, mongo_client
-from epms.modules.pdf_extract import extract_text
-import pdfplumber
-from epms.modules.llm_client import parse_document
 from flask_login import current_user, login_required
-from werkzeug.utils import secure_filename
-import os
 import json
+from epms.modules.llm_client import is_alive
+from epms.modules.pdf_extract import get_data_from_pdf
 
 main_bp = Blueprint("main", __name__)
 mongo_db = mongo_client["epms"]
@@ -131,57 +128,27 @@ def add_part_post():
     return redirect(url_for("main.get_categories"))
 
 
-def compile_part_data(filepath):
-    with pdfplumber.open(filepath) as pdf:
-        text = extract_text(pdf)
-        data = ""
-        for page in text:
-            data += page["text"]
-        part_data = parse_document(data)
-
-        return part_data
-
-def save_file(file):
-    UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../uploads")
-    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-    if file and file.filename:
-        filepath = os.path.join(UPLOAD_FOLDER, secure_filename(file.filename))
-        file.save(filepath)
-    return filepath    
-
-
-def remove_file(filepath):
-    try:
-        os.remove(filepath)
-        print(f"File '{filepath}' deleted successfully.")
-    except FileNotFoundError:
-        print(f"File '{filepath}' does not exist.")
-    except OSError as e:
-        print(f"Error deleting file: {e}")
-
-
-def get_data_from_request(request):
-    file = request.files.get("part_datasheet")
-    part_id = int(request.args.get("part_id", None))
-    if not file.filename:
-        return None
-    filepath = save_file(file)
-    part_data = compile_part_data(filepath)
-    return {"filepath": filepath, "part_id": part_id, "part_data": part_data}
-
-
 @main_bp.route("/update_datasheet", methods=["POST"])
 @login_required
 def upload_datasheet():
-    file_data = get_data_from_request(request)
-    if file_data is None:
-        return redirect(url_for("main.get_item", part_id=part_id))
-    part_data = json.loads(file_data["part_data"])
-    filepath = file_data["filepath"]
-    part_id = file_data["part_id"]
-    print(f"Part data: {part_data}, type: {type(part_data)}")
+    part_id = int(request.args.get("part_id", None))
+    file = request.files.get("part_datasheet")
 
-    print(f"Part data req: {request.args.get('part_data')}")
+    if file.filename is None:
+        flash("Something went wrong")
+        return redirect(url_for("main.get_item", part_id=part_id))
+
+    if not is_alive():
+        flash("Error loading parsing model")
+        return redirect(url_for("main.get_item", part_id=part_id))
+    
+    part_data = get_data_from_pdf(file, file_keep=request.form.get("file_keep"))
+    if part_data is None:
+        flash("Something went wrong... Try again")
+        return redirect(url_for("main.get_item", part_id=part_id))
+    
+    part_data = json.loads(part_data)
+    
     if request.args.get("part_data") is None:
         data_record = {"part_id": part_id, "data": part_data}
         collection.insert_one(data_record)
@@ -189,10 +156,6 @@ def upload_datasheet():
         query_filter = {"part_id": part_id}
         update_operation = {"$set": {"data": part_data}}
         collection.update_one(query_filter, update_operation)
- 
-    print(type(request.form.get("file_keep")))
-    if not request.form.get("file_keep"):
-        remove_file(filepath)
 
     return redirect(url_for("main.get_item", part_id=part_id))
 
