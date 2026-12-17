@@ -43,13 +43,15 @@ def get_category(cat_id):
 def get_item(part_id):
 
     part_query = (
-            db.select(Part.id, Part.name, Part.doc_link, UserStock.quantity)
-            .join(UserStock, UserStock.part_id == Part.id)
-            .where(UserStock.user_id == current_user.id, Part.id == part_id)
-        )
-    part = db.session.execute(part_query).first()
-    part = part if part else db.session.get(Part, part_id)
+    db.select(Part.id, Part.name, Part.doc_link, UserStock.quantity)
+    .outerjoin(UserStock, (UserStock.part_id == Part.id) 
+               & 
+               (UserStock.user_id == current_user.id),
+               )
+    .where(Part.id == part_id))
 
+    part = db.session.execute(part_query).first()   
+    part = part if part else db.session.get(Part, part_id)
     part_data_file = collection.find_one({"part_id": {"$eq": part_id}})
     part_data = part_data_file["data"] if part_data_file is not None else None
     part_data_json = part_data if part_data else None

@@ -2,7 +2,7 @@
 {% block title %}{{ part.name }} | EPMS{% endblock %}
 {% block content %}
 {% set upload_label = "Update datasheet" if part_data is not none else "Upload datasheet" %}
-{% set update_qtt_button_label = "Update quantity" if part.quantity > 0 else "Add to stock" %}
+{% set update_qtt_button_label = "Update quantity" if part.quantity is not none and part.quantity > 0 else "Add to stock" %}
 <div class="page-header">
     <div>
         <h1>{{ part.name }}</h1>
@@ -16,7 +16,7 @@
         <div class="card-content">
             <h2 class="section-title">Stock quantity</h2>
             <div class="metadata-row">
-                {% if part.quantity != 0 %}
+                {% if part.quantity != 0 and part.quantity is not none %}
                 <span>Currently available</span>
                 <strong>{{ part.quantity }}</strong>
                 {% endif %}
