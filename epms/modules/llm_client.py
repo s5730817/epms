@@ -1,9 +1,10 @@
 from openai import OpenAI
 from dotenv import load_dotenv
+import json
 import os
 import requests
 
-load_dotenv()
+load_dotenv(override=True)
 LOCAL_INFERENCE_URL = os.getenv("local_inference_url")
 INFERENCE_API_KEY = os.getenv("inference_api_key")
 
@@ -30,10 +31,15 @@ def safe_parse(raw: str) -> dict:
 
 def is_alive():
     try:
-        res = requests.get(LOCAL_INFERENCE_URL + "/v1/models", timeout=3)
-    except requests.exceptions.RequestException:
+        req_headers = {
+            "User-Agent": "Mozilla/5.0",
+            "Accept-Encoding": "identity",
+        }
+        res = requests.get(LOCAL_INFERENCE_URL + "/v1/models", timeout=3, headers=req_headers)
+    except requests.exceptions.ConnectionError:
         return False
-    print(res)
+    except requests.exceptions.Timeout:
+        return True
     return res.status_code == 200
 
 def parse_document(text):
@@ -47,8 +53,7 @@ def parse_document(text):
             temperature=0,
             response_format={"type": "json_object"},
         )
-    except:
-        print("Ooopsie dazies")
-        return "ConnectionError"
-    print(safe_parse(res.choices[0].message.content))
-    return safe_parse(res.choices[0].message.content)
+        return json.loads(safe_parse(res.choices[0].message.content))
+    except Exception as e:
+        print(f"Document parsing failed: {e}")
+        return None

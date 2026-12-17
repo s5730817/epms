@@ -2,9 +2,9 @@ from flask import Blueprint, render_template, request, redirect, url_for, jsonif
 from epms.models import *
 from epms.extensions import db, mongo_client
 from flask_login import current_user, login_required
-import json
 from epms.modules.llm_client import is_alive
-from epms.modules.pdf_extract import get_data_from_pdf
+from epms.modules.pdf_extract import save_file, get_hash, get_data_from_pdf
+from markupsafe import Markup, escape
 
 main_bp = Blueprint("main", __name__)
 mongo_db = mongo_client["epms"]
@@ -135,6 +135,22 @@ def add_part_post():
 def upload_datasheet():
     part_id = int(request.args.get("part_id", None))
     file = request.files.get("part_datasheet")
+    filepath = save_file(file)
+    if filepath is None:
+        flash("File couldn't be saved on server, try again...")
+        return redirect(url_for("main.get_item", part_id=part_id))
+    
+    file_hash = get_hash(filepath)
+    query_hash = {"file_hash": file_hash}
+    query_hash_result = collection.find_one(query_hash)
+    if query_hash_result is not None:
+        part_name_query = db.select(Part.name).where(Part.id == int(query_hash_result["part_id"]))
+        existing_part_name = db.session.execute(part_name_query).scalar_one()
+        flash(Markup(
+            f'Data already exists for part '
+            f'<a href="{url_for("main.get_item", part_id=part_id)}">'
+            f'{escape(existing_part_name)}</a>'
+        ))
 
     if file.filename is None:
         flash("Something went wrong")
@@ -144,19 +160,18 @@ def upload_datasheet():
         flash("Error loading parsing model")
         return redirect(url_for("main.get_item", part_id=part_id))
     
-    part_data = get_data_from_pdf(file, file_keep=request.form.get("file_keep"))
+    part_data = get_data_from_pdf(filepath, file_keep=request.form.get("file_keep"))
     if part_data is None:
         flash("Something went wrong... Try again")
         return redirect(url_for("main.get_item", part_id=part_id))
-    
-    part_data = json.loads(part_data)
-    
-    if request.args.get("part_data") is None:
-        data_record = {"part_id": part_id, "data": part_data}
+
+    existing_record = collection.find_one({"part_id": part_id})
+    if existing_record is None:
+        data_record = {"part_id": part_id, "data": part_data, "file_hash": file_hash}
         collection.insert_one(data_record)
     else:
         query_filter = {"part_id": part_id}
-        update_operation = {"$set": {"data": part_data}}
+        update_operation = {"$set": {"data": part_data, "file_hash": file_hash}}
         collection.update_one(query_filter, update_operation)
 
     return redirect(url_for("main.get_item", part_id=part_id))

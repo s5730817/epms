@@ -2,6 +2,7 @@ import pdfplumber
 from .llm_client import parse_document
 import os
 from werkzeug.utils import secure_filename
+import hashlib
 
 OCR_MIN_CHARS = 50
 
@@ -14,7 +15,16 @@ def save_file(file):
         return None
     filepath = os.path.join(UPLOAD_FOLDER, secure_filename(file.filename))
     file.save(filepath)
+    get_hash(filepath)
     return filepath  
+
+
+def get_hash(filepath):
+    h = hashlib.sha256()
+    with open(filepath, "rb") as f:
+        while chunk := f.read(1024 * 1024):  # 1 MB chunks
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def remove_file(filepath):
@@ -29,7 +39,7 @@ def remove_file(filepath):
 
 def is_pdf(filepath):
     with open(filepath, "rb") as file:
-        return file.read(5) == b"PDF-"
+        return file.read(5) == b"%PDF-"
 
 
 # Checks whether the file is scanned or digital
@@ -43,19 +53,22 @@ def check_pdf_type(file):
 
 
 def extract_text(filepath):
+    part_data = {}
     with pdfplumber.open(filepath) as pdf:
-        text = ""
+        # Parsed page by page, as the model's context window is small (2048 tokens)
         for page in pdf.pages:
-            print(page.extract_text())
-            text += (page.extract_text() or "").strip()
-        part_data = parse_document(text)
+            text = (page.extract_text() or "").strip()
+            if not text:
+                continue
+            page_data = parse_document(text)
+            if not isinstance(page_data, dict):
+                return None
+            for key, value in page_data.items():
+                part_data.setdefault(key, value)
     return part_data
 
 
-def get_data_from_pdf(file, file_keep):
-    filepath = save_file(file)
-    if filepath is None:
-        return None
+def get_data_from_pdf(filepath, file_keep):
     if not is_pdf(filepath):
         remove_file(filepath)
         return None
