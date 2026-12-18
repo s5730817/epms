@@ -37,3 +37,7 @@
 
 [x] - Check if someone can change part documentation even if part doesn't belong to them
     [Thought] - Falls under security testing, will cover in tests
+
+
+[Note] - How to run llama-cpp-python[server]
+python3 -m llama_cpp.server --model epms/modules/weights/Qwen2.5-7B-Instruct-Q3_K_M.gguf --chat_format chatml --n_gpu_layers -1 --port 8080   
