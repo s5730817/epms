@@ -1,6 +1,6 @@
 import logging
 
-from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash
+from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash, abort
 from epms.models import *
 from epms.extensions import db, mongo_client
 from flask_login import current_user, login_required
@@ -13,6 +13,18 @@ logger = logging.getLogger(__name__)
 main_bp = Blueprint("main", __name__)
 mongo_db = mongo_client["epms"]
 collection = mongo_db["parts"]
+
+
+def parse_quantity(value):
+    try:
+        quantity = int(value)
+    except (TypeError, ValueError):
+        abort(400, description="Quantity must be a whole number.")
+
+    if quantity < 0:
+        abort(400, description="Quantity cannot be negative.")
+    return quantity
+
 
 """
 @main_bp.route("/")
@@ -45,6 +57,8 @@ def get_category(cat_id):
 @main_bp.route("/categories/part/<int:part_id>")
 @login_required
 def get_item(part_id):
+    if db.session.get(Part, part_id) is None:
+        abort(404)
 
     part_query = (
     db.select(Part.id, Part.name, Part.doc_link, UserStock.quantity)
@@ -66,8 +80,13 @@ def get_item(part_id):
 @main_bp.route("/update_part_qtt", methods=["POST"])
 @login_required
 def update_part_qtt():
-    new_qtt = int(request.form.get("new_qtt"))
-    part_id = int(request.args.get("part_id"))
+    new_qtt = parse_quantity(request.form.get("new_qtt"))
+    part_id = request.args.get("part_id", type=int)
+    if part_id is None:
+        abort(400, description="A valid part ID is required.")
+    if db.session.get(Part, part_id) is None:
+        abort(404)
+
     entry = db.session.get(UserStock, (current_user.id, part_id))
     if not entry:
         entry = UserStock(
@@ -111,9 +130,12 @@ def add_part():
 @login_required
 def add_part_post():
     name = request.form.get("name")
-    quantity = request.form.get("quantity")
+    quantity = parse_quantity(request.form.get("quantity"))
     doc_link = request.form.get("doc-link")
-    cat_id = request.form.get("category")
+    cat_id = request.form.get("category", type=int)
+    if cat_id is None or db.session.get(Category, cat_id) is None:
+        abort(400, description="A valid category is required.")
+
     part = Part(
         name=name,
         doc_link=doc_link,

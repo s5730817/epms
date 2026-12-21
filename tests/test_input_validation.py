@@ -18,11 +18,10 @@ def add_part(category):
     return part
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Current route accepts negative stock quantities instead of validating input.",
-)
-def test_add_part_rejects_negative_quantity(logged_in_client, app, registered_user):
+@pytest.mark.parametrize("quantity", ["-1", "not-a-number", "", "1.5"])
+def test_add_part_rejects_invalid_quantity(
+    logged_in_client, app, registered_user, quantity
+):
     with app.app_context():
         category = add_category()
         category_id = category.id
@@ -31,7 +30,7 @@ def test_add_part_rejects_negative_quantity(logged_in_client, app, registered_us
         "/add_part",
         data={
             "name": "Invalid stock",
-            "quantity": "-1",
+            "quantity": quantity,
             "category": str(category_id),
         },
     )
@@ -42,10 +41,6 @@ def test_add_part_rejects_negative_quantity(logged_in_client, app, registered_us
         assert db.session.query(UserStock).filter_by(user_id=registered_user).count() == 0
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Current route accepts negative stock updates instead of returning 400.",
-)
 def test_quantity_update_rejects_negative_value(
     logged_in_client, app, registered_user
 ):
@@ -68,10 +63,6 @@ def test_quantity_update_rejects_negative_value(
         assert db.session.get(UserStock, (registered_user, part_id)).quantity == 5
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Malformed quantity currently raises an unhandled server error.",
-)
 def test_quantity_update_handles_non_numeric_value(logged_in_client, app):
     app.config["PROPAGATE_EXCEPTIONS"] = False
     with app.app_context():
@@ -87,10 +78,6 @@ def test_quantity_update_handles_non_numeric_value(logged_in_client, app):
     assert response.status_code == 400
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Unknown parts currently produce a server error instead of 404.",
-)
 def test_unknown_part_page_returns_not_found(logged_in_client, app, monkeypatch):
     app.config["PROPAGATE_EXCEPTIONS"] = False
     monkeypatch.setattr(
@@ -103,10 +90,6 @@ def test_unknown_part_page_returns_not_found(logged_in_client, app, monkeypatch)
     assert response.status_code == 404
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Stock can be created for a part that does not exist.",
-)
 def test_quantity_update_rejects_unknown_part(
     logged_in_client, app, registered_user
 ):
@@ -123,10 +106,6 @@ def test_quantity_update_rejects_unknown_part(
         )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Missing category is not rejected before creating a part.",
-)
 def test_add_part_rejects_unknown_category(logged_in_client, app):
     app.config["PROPAGATE_EXCEPTIONS"] = False
 
