@@ -9,6 +9,7 @@
             <p>Set up a workspace for your parts inventory.</p>
         </div>
         <form class="form-stack" method="POST" action="{{ url_for('auth.signup_post') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="email">Email address</label>
                 <input id="email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required autofocus>

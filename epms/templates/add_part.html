@@ -11,6 +11,7 @@
 <section class="card">
     <div class="card-content">
         <form class="form-stack" method="POST" action="{{ url_for('main.add_part_post') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="name">Part name</label>
                 <input id="name" type="text" name="name" placeholder="e.g. 10kΩ resistor" required autofocus>

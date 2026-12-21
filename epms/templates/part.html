@@ -22,6 +22,7 @@
                 {% endif %}
             </div>
             <form class="inline-form" method="POST" action="{{ url_for('main.update_part_qtt', part_id=part.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     {% if part.quantity != 0%}
                     <label for="new-quantity">Update quantity</label>
@@ -50,6 +51,7 @@
             </p>
             {% if is_admin %}
             <form class="form-stack" method="POST" action="{{ url_for('main.update_part_link', part_id=part.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="new-link">Documentation URL</label>
                     <input id="new-link" type="url" name="new_link" value="{{ part.doc_link or '' }}"
@@ -97,6 +99,7 @@
                 <h2 class="section-title">Datasheet</h2>
                 <form class="form-stack" id="upload-form" enctype="multipart/form-data" method="POST"
                     action="{{ url_for('main.upload_datasheet', part_id=part.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="form-group">
                         <label for="part-datasheet">PDF file</label>
                         <input id="part-datasheet" type="file" name="part_datasheet" accept="application/pdf,.pdf"

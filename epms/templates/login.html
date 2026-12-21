@@ -9,6 +9,7 @@
             <p>Sign in to manage your electronic parts.</p>
         </div>
         <form class="form-stack" method="POST" action="{{ url_for('auth.login_post') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="email">Email address</label>
                 <input id="email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required autofocus>

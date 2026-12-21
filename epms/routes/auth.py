@@ -61,7 +61,7 @@ def signup_post():
 
     return redirect(url_for("auth.login"))
 
-@auth.route("/logout")
+@auth.route("/logout", methods=["POST"])
 @login_required
 def logout():
     logout_user()
