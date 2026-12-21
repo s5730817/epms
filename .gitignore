@@ -3,6 +3,7 @@
 idea.txt
 __pycache__
 instance/event_database.db
+instance/.secret_key
 epms/modules/weights/Qwen2.5-7B-Instruct-Q3_K_M.gguf
 /uploads
 instance/event_database.db

@@ -31,6 +31,8 @@ Then edit `.env` as needed:
 - `inference_api_key`: any non-empty string for the local server.
 - `SECRET_KEY`: a long, random value used to sign sessions and CSRF tokens. Set
   this in every deployment so sessions remain valid across process restarts.
+  During local development, if it is unset, EPMS generates and stores a key in
+  `instance/.secret_key`.
 - `EPMS_COOKIE_SECURE`: set to `1` behind HTTPS so session and remember-me
   cookies are only sent over secure connections. Leave it unset for local HTTP.
 - `EPMS_DUMMY_PARSING`: set to `1` to start without an LLM server. Datasheet
