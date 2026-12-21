@@ -1,8 +1,11 @@
 
+import logging
+
 from epms.models import Category, Part, User, UserStock
 import random
 from werkzeug.security import generate_password_hash
 
+logger = logging.getLogger(__name__)
 
 """
 Database seed file for testing.
@@ -274,7 +277,7 @@ def seed_db(db):
 
     db.session.commit()
 
-    print(f"Created {len(category_objects)} categories")
-    print(f"Created {len(part_objects)} parts")
-    print(f"Created {len(user_objects)} users")
-    print(f"Created {UserStock.query.count()} stock entries")
+    logger.info("Created %d categories", len(category_objects))
+    logger.info("Created %d parts", len(part_objects))
+    logger.info("Created %d users", len(user_objects))
+    logger.info("Created %d stock entries", UserStock.query.count())

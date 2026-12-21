@@ -1,10 +1,13 @@
+import logging
+import hashlib
+import os
+
 import pdfplumber
 from .llm_client import parse_document
-import os
 from werkzeug.utils import secure_filename
-import hashlib
 
 OCR_MIN_CHARS = 50
+logger = logging.getLogger(__name__)
 
 def save_file(file):
     if file is None:
@@ -30,11 +33,11 @@ def get_hash(filepath):
 def remove_file(filepath):
     try:
         os.remove(filepath)
-        print(f"File '{filepath}' deleted successfully.")
+        logger.info("Uploaded file deleted successfully")
     except FileNotFoundError:
-        print(f"File '{filepath}' does not exist.")
+        logger.debug("Uploaded file was already absent")
     except OSError as e:
-        print(f"Error deleting file: {e}")
+        logger.warning("Unable to delete uploaded file (%s)", type(e).__name__)
 
 
 def is_pdf(filepath):

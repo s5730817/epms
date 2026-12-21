@@ -1,3 +1,4 @@
+import logging
 from openai import OpenAI
 from dotenv import load_dotenv
 import json
@@ -5,6 +6,7 @@ import os
 import requests
 from pathlib import Path
 
+logger = logging.getLogger(__name__)
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 load_dotenv(dotenv_path=ENV_FILE, override=True)
 LOCAL_INFERENCE_URL = os.getenv("local_inference_url")
@@ -77,5 +79,5 @@ def parse_document(text):
         )
         return json.loads(safe_parse(res.choices[0].message.content))
     except Exception as e:
-        print(f"Document parsing failed: {e}")
+        logger.error("Document parsing failed (%s)", type(e).__name__)
         return None

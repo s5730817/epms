@@ -1,3 +1,5 @@
+import logging
+
 from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash
 from epms.models import *
 from epms.extensions import db, mongo_client
@@ -7,6 +9,7 @@ from epms.modules.pdf_extract import save_file, get_hash, get_data_from_pdf
 from epms.routes.auth import admin_required
 from markupsafe import Markup, escape
 
+logger = logging.getLogger(__name__)
 main_bp = Blueprint("main", __name__)
 mongo_db = mongo_client["epms"]
 collection = mongo_db["parts"]
@@ -87,11 +90,11 @@ def validate_link(link):
 def update_part_link():
     new_link = request.form.get("new_link")
     part_id = int(request.args.get("part_id"))
-    print(validate_link(new_link))
+    logger.debug("Part link validation completed: valid=%s", validate_link(new_link))
     entry = db.session.get(Part, part_id)
     entry.doc_link = new_link
     db.session.commit()
-    print("Link updated")
+    logger.info("Part link updated")
     return redirect(url_for("main.get_item", part_id=part_id, is_admin=current_user.is_admin))
 
 
@@ -125,7 +128,7 @@ def add_part_post():
         part_id=part.id, 
         quantity=quantity
     )
-    print(f"Part {part.id} added by user {current_user.id}, quantity: {stock_entry.quantity}")
+    logger.info("Part added by an authenticated user")
     db.session.add(stock_entry)
     db.session.commit()
     return redirect(url_for("main.get_categories"))
@@ -190,7 +193,7 @@ def suggest():
         .limit(5)
         .all()
     )
-    print([{"name":p.name, "part_id":p.id} for p in results])
+    logger.debug("Part suggestion query returned %d results", len(results))
     return jsonify([{"name":p.name, "part_id":p.id} for p in results])
 
 
