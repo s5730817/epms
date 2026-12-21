@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Categories | EPMS{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/search.js') }}" defer></script>
+{% endblock %}
 {% block content %}
 <div class="page-header">
     <div>
