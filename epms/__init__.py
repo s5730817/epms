@@ -5,7 +5,6 @@ from flask_login import current_user
 from epms.routes.auth import auth as auth_blueprint
 from epms.routes.main import main_bp as main_blueprint
 
-from .modules.oauth_register import oauth, init_oauth
 
 def register_extensions(app):
     db.init_app(app)
@@ -19,9 +18,7 @@ def register_extensions(app):
     app.register_blueprint(auth_blueprint)
     app.register_blueprint(main_blueprint, url_prefix="/")
     
-    login_manager.init_app(app)    
-    # Commented out for now as will need to be fixed
-    #init_oauth(app)
+    login_manager.init_app(app)
 
 def create_app(config_file=config):
     app =  Flask(__name__)
