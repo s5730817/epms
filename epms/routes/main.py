@@ -4,6 +4,7 @@ from epms.extensions import db, mongo_client
 from flask_login import current_user, login_required
 from epms.modules.llm_client import is_alive
 from epms.modules.pdf_extract import save_file, get_hash, get_data_from_pdf
+from epms.routes.auth import admin_required
 from markupsafe import Markup, escape
 
 main_bp = Blueprint("main", __name__)
@@ -82,7 +83,7 @@ def validate_link(link):
 
 
 @main_bp.route("/update_part_link", methods=["POST"])
-@login_required
+@admin_required
 def update_part_link():
     new_link = request.form.get("new_link")
     part_id = int(request.args.get("part_id"))
@@ -131,7 +132,7 @@ def add_part_post():
 
 
 @main_bp.route("/update_datasheet", methods=["POST"])
-@login_required
+@admin_required
 def upload_datasheet():
     part_id = int(request.args.get("part_id", None))
     file = request.files.get("part_datasheet")
