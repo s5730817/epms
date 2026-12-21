@@ -8,9 +8,5 @@ class User(db.Model, UserMixin):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(128), nullable=False)
     email = db.Column(db.String(128), unique=True, nullable=False)
-    password_hash = db.Column(db.String(100), nullable=True)
+    password_hash = db.Column(db.String(255), nullable=False)
     stock_entries = db.relationship("UserStock", back_populates="user", cascade="all, delete-orphan")
-
-    # Oauth ids
-    google_id = db.Column(db.String(128), unique=True)
-    microsoft_id = db.Column(db.String(128), unique=True)

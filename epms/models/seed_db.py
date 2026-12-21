@@ -236,7 +236,7 @@ def seed_db(db):
             username=name.lower(),
             email=f"{name.lower()}@test.com",
             password_hash=generate_password_hash(
-                password=name.lower()
+                password=f"Epms-{name.title()}2026!"
             )
         )
         user.is_admin = user.username == "alice"

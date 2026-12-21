@@ -12,15 +12,20 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="email">Email address</label>
-                <input id="email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required autofocus>
+                <input id="email" type="email" name="email" value="{{ email|default('') }}" placeholder="you@example.com" autocomplete="email" maxlength="128" required autofocus>
             </div>
             <div class="form-group">
                 <label for="username">Username</label>
-                <input id="username" type="text" name="username" placeholder="Choose a username" autocomplete="username" required>
+                <input id="username" type="text" name="username" value="{{ username|default('') }}" placeholder="Choose a username" autocomplete="username" maxlength="128" required>
             </div>
             <div class="form-group">
                 <label for="password">Password</label>
-                <input id="password" type="password" name="password" placeholder="Create a password" autocomplete="new-password" required>
+                <input id="password" type="password" name="password" placeholder="Create a strong password" autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="password-help" required>
+                <small class="form-help" id="password-help">Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol.</small>
+            </div>
+            <div class="form-group">
+                <label for="password_confirm">Confirm password</label>
+                <input id="password_confirm" type="password" name="password_confirm" placeholder="Repeat your password" autocomplete="new-password" minlength="12" maxlength="128" required>
             </div>
             <button class="full" type="submit">Create account</button>
         </form>

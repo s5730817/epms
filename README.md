@@ -31,6 +31,8 @@ Then edit `.env` as needed:
 - `inference_api_key`: any non-empty string for the local server.
 - `SECRET_KEY`: a long, random value used to sign sessions and CSRF tokens. Set
   this in every deployment so sessions remain valid across process restarts.
+- `EPMS_COOKIE_SECURE`: set to `1` behind HTTPS so session and remember-me
+  cookies are only sent over secure connections. Leave it unset for local HTTP.
 - `EPMS_DUMMY_PARSING`: set to `1` to start without an LLM server. Datasheet
   parsing will return clearly labeled dummy component data.
 
@@ -80,3 +82,9 @@ flask run
 
 `.flaskenv` already sets `FLASK_APP=epms` and debug mode. The app is then available at
 <http://127.0.0.1:5000>.
+
+### Account passwords
+
+New accounts require a 12-128 character password containing uppercase and
+lowercase letters, a number, and a symbol. Registration also requires the
+password to be entered twice.

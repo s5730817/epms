@@ -127,6 +127,10 @@ a {
     gap: 5px;
 }
 
+.form-help {
+    color: var(--muted);
+}
+
 label,
 .field-label {
     font-size: 0.95rem;

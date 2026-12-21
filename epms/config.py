@@ -1,5 +1,6 @@
 import os
 import secrets
+from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -13,6 +14,15 @@ class BaseConfig:
     SQLALCHEMY_DATABASE_URI = "sqlite:///event_database.db"
     SQLALCHEMY_TRACK_MODIFICATIONS = True
     SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
-
-    GOOGLE_CLIENT_ID = "GOOGLE_CLIENT_ID"
-    MS_CLIENT_ID = "MS_CLIENT_ID"
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = os.getenv("EPMS_COOKIE_SECURE", "").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
+    REMEMBER_COOKIE_DURATION = timedelta(days=7)
