@@ -3,12 +3,23 @@ from dotenv import load_dotenv
 import json
 import os
 import requests
+from pathlib import Path
 
-load_dotenv(override=True)
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+load_dotenv(dotenv_path=ENV_FILE, override=True)
 LOCAL_INFERENCE_URL = os.getenv("local_inference_url")
 INFERENCE_API_KEY = os.getenv("inference_api_key")
+DUMMY_PARSING = os.getenv("EPMS_DUMMY_PARSING", "").lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
 
-client = OpenAI(base_url=LOCAL_INFERENCE_URL+"/v1", api_key=INFERENCE_API_KEY)
+client = None if DUMMY_PARSING else OpenAI(
+    base_url=LOCAL_INFERENCE_URL + "/v1",
+    api_key=INFERENCE_API_KEY,
+)
 
 
 SYSTEM_PROMPT = """You are an expert in electronic components.
@@ -30,6 +41,9 @@ def safe_parse(raw: str) -> dict:
     return text.strip()
 
 def is_alive():
+    if DUMMY_PARSING:
+        return True
+
     try:
         req_headers = {
             "User-Agent": "Mozilla/5.0",
@@ -43,6 +57,14 @@ def is_alive():
     return res.status_code == 200
 
 def parse_document(text):
+    if DUMMY_PARSING:
+        return {
+            "component_type": "Dummy electronic component",
+            "voltage_range": "3.0 V - 5.5 V",
+            "operating_temperature": "-40 C to +85 C",
+            "note": "Dummy data generated without an LLM",
+        }
+
     try:
         res = client.chat.completions.create(
             model="local",

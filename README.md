@@ -6,7 +6,7 @@
 
 - Python 3 with `venv`
 - A running MongoDB instance (used for storing parsed part data)
-- A C/C++ compiler and CMake (needed to build `llama_cpp_python` from source)
+- A C/C++ compiler and CMake (needed to build `llama_cpp_python` from source, unless dummy parsing is enabled)
 
 ### 2. Install dependencies
 
@@ -29,8 +29,17 @@ Then edit `.env` as needed:
 - `mongo_url`: connection string for your MongoDB instance.
 - `local_inference_url`: base URL of the LLM server. Do not include `/v1`; the client adds it.
 - `inference_api_key`: any non-empty string for the local server.
+- `SECRET_KEY`: a long, random value used to sign sessions and CSRF tokens. Set
+  this in every deployment so sessions remain valid across process restarts.
+- `EPMS_DUMMY_PARSING`: set to `1` to start without an LLM server. Datasheet
+  parsing will return clearly labeled dummy component data.
 
-### 4. Download the LLM weights
+The app loads the project-root `.env` on every process start and gives its
+values precedence over stale values inherited from the shell.
+
+### 4. Optional: download the LLM weights
+
+Skip this step when `EPMS_DUMMY_PARSING` is enabled.
 
 Download `Qwen2.5-7B-Instruct-Q3_K_M.gguf` into `epms/modules/weights/`:
 
@@ -39,7 +48,9 @@ curl -L -o epms/modules/weights/Qwen2.5-7B-Instruct-Q3_K_M.gguf \
   https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q3_K_M.gguf
 ```
 
-### 5. Start the LLM server
+### 5. Optional: start the LLM server
+
+Skip this step when `EPMS_DUMMY_PARSING` is enabled.
 
 In a separate terminal, from the project root with the virtual environment activated:
 
