@@ -1,4 +1,7 @@
-from flask import Flask
+from urllib.parse import urlsplit
+
+from flask import Flask, flash, redirect, request
+from flask_wtf.csrf import CSRFError
 from epms.config import BaseConfig as config
 from epms.extensions import csrf, db, login_manager
 from flask_login import current_user
@@ -17,6 +20,19 @@ def register_extensions(app):
     
     app.register_blueprint(auth_blueprint)
     app.register_blueprint(main_blueprint, url_prefix="/")
+
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(error):
+        referrer = request.referrer
+        if referrer:
+            parsed_referrer = urlsplit(referrer)
+            if (
+                parsed_referrer.scheme in {"http", "https"}
+                and parsed_referrer.netloc == request.host
+            ):
+                flash("Your security token expired. Please try submitting the form again.")
+                return redirect(referrer)
+        return error.description, 400
     
     login_manager.init_app(app)
 
@@ -35,4 +51,4 @@ def create_app(config_file=config):
 
 if __name__ == "__main__":
     app = create_app(config_file=config)
-    app.run(debug=True)
+    app.run(debug=False )

@@ -4,16 +4,16 @@ from flask import Blueprint, render_template, request, redirect, url_for, jsonif
 from epms.models import *
 from epms.extensions import db, mongo_client
 from flask_login import current_user, login_required
-from epms.modules.llm_client import is_alive
+from epms.modules import llm_client
 from epms.modules.pdf_extract import save_file, get_hash, get_data_from_pdf
 from epms.routes.auth import admin_required
 from markupsafe import Markup, escape
+from werkzeug.exceptions import RequestEntityTooLarge
 
 logger = logging.getLogger(__name__)
 main_bp = Blueprint("main", __name__)
 mongo_db = mongo_client["epms"]
 collection = mongo_db["parts"]
-
 
 def parse_quantity(value):
     try:
@@ -25,13 +25,6 @@ def parse_quantity(value):
         abort(400, description="Quantity cannot be negative.")
     return quantity
 
-
-"""
-@main_bp.route("/")
-@login_required
-def hello():
-    return render_template("base.html")
-"""
 
 @main_bp.route("/categories")
 @login_required
@@ -156,6 +149,14 @@ def add_part_post():
     return redirect(url_for("main.get_categories"))
 
 
+@main_bp.errorhandler(RequestEntityTooLarge)
+def too_large(e):
+    flash("The uploaded file is too large.")
+    part_id = request.args.get("part_id", type=int)
+    if part_id is not None:
+        return redirect(url_for("main.get_item", part_id=part_id))
+    return redirect(url_for("main.get_categories"))
+
 @main_bp.route("/update_datasheet", methods=["POST"])
 @admin_required
 def upload_datasheet():
@@ -182,7 +183,7 @@ def upload_datasheet():
         flash("Something went wrong")
         return redirect(url_for("main.get_item", part_id=part_id))
 
-    if not is_alive():
+    if not llm_client.is_alive():
         flash("Error loading parsing model")
         return redirect(url_for("main.get_item", part_id=part_id))
     
