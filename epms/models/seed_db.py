@@ -24,6 +24,18 @@ def seed_db(db):
     # Categories and real electronic components
     # --------------------------------------------------
 
+    print("-----------THIS WILL REMOVE AND COMPLETELY REBUILD THE DATABASE-----------")
+    print("------------------- Do you still want to proceed? [YES/n] ------------------")
+    print("INPUT >>> ", end="")
+    answer = input().lower()
+    while answer != "YES" and answer != "n":
+        answer = input("Please enter `YES` or `n` >>> ").lower()
+
+    if answer == "n":
+        print("DB seeding cancelled")
+        logger.info("DB seeding cancelled")
+        return None
+    
     components = {
         "Connectors": [
             ("Molex Micro-Fit 3.0 43025-0200",
