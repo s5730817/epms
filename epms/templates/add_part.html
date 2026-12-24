@@ -23,7 +23,9 @@
             </div>
             <div class="form-group">
                 <label for="quantity">Quantity</label>
-                <input id="quantity" type="number" name="quantity" min="0" step="1" placeholder="0" required>
+                <input id="quantity" type="number" name="quantity" min="0" max="9223372036854775807" step="1" placeholder="0"
+                    aria-describedby="quantity-help" required>
+                <div id="quantity-help" class="form-help" aria-live="polite">Enter a whole number from 0 to 9,223,372,036,854,775,807.</div>
             </div>
             <div class="form-group">
                 <label for="doc-link">Documentation link</label>

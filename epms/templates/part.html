@@ -26,7 +26,7 @@
                 <div class="form-group">
                     {% if part.quantity != 0%}
                     <label for="new-quantity">Update quantity</label>
-                    <input id="new-quantity" type="number" name="new_qtt" min="0" step="1" value="{{ part.quantity }}" required>
+                    <input id="new-quantity" type="number" name="new_qtt" min="0" max="9223372036854775807" step="1" value="{{ part.quantity }}" required>
                     {% else %}
                     <input hidden id="new-quantity" type="number" name="new_qtt" value=1>
                     {% endif %}

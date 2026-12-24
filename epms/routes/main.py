@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 main_bp = Blueprint("main", __name__)
 mongo_db = mongo_client["epms"]
 collection = mongo_db["parts"]
+MAX_QUANTITY = (2**63) - 1
 
 def parse_quantity(value):
     try:
@@ -23,6 +24,8 @@ def parse_quantity(value):
 
     if quantity < 0:
         abort(400, description="Quantity cannot be negative.")
+    if quantity > MAX_QUANTITY:
+        abort(400, description=f"Quantity cannot exceed {MAX_QUANTITY}.")
     return quantity
 
 
@@ -123,6 +126,11 @@ def add_part():
 @login_required
 def add_part_post():
     name = request.form.get("name")
+
+    if len(name) < 3:
+        flash("Part name is too short")
+        return redirect(url_for("main.add_part"))
+    
     if len(name) > 128:
         flash("Part name is too long")
         return redirect(url_for("main.add_part"))

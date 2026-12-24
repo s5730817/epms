@@ -41,6 +41,28 @@ def test_add_part_rejects_invalid_quantity(
         assert db.session.query(UserStock).filter_by(user_id=registered_user).count() == 0
 
 
+def test_add_part_rejects_quantity_above_sqlite_integer_max(
+    logged_in_client, app, registered_user
+):
+    with app.app_context():
+        category = add_category()
+        category_id = category.id
+
+    response = logged_in_client.post(
+        "/add_part",
+        data={
+            "name": "Overflow quantity",
+            "quantity": str((2**63)),
+            "category": str(category_id),
+        },
+    )
+
+    assert response.status_code == 400
+    with app.app_context():
+        assert db.session.query(Part).filter_by(name="Overflow quantity").count() == 0
+        assert db.session.query(UserStock).filter_by(user_id=registered_user).count() == 0
+
+
 def test_quantity_update_rejects_negative_value(
     logged_in_client, app, registered_user
 ):
