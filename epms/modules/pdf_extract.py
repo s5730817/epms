@@ -5,6 +5,7 @@ import os
 import pdfplumber
 from .llm_client import parse_document
 from werkzeug.utils import secure_filename
+from flask import flash
 
 OCR_MIN_CHARS = 50
 logger = logging.getLogger(__name__)
@@ -40,19 +41,19 @@ def remove_file(filepath):
         logger.warning("Unable to delete uploaded file (%s)", type(e).__name__)
 
 
-def is_pdf(filepath):
+def is_digital_pdf(filepath):
     with open(filepath, "rb") as file:
-        return file.read(5) == b"%PDF-"
-
-
-# Checks whether the file is scanned or digital
-def check_pdf_type(file):
-    # Also need to check for magic bytes
-    for page in file.pages[:5]:
-        text = (page.extract_text() or '').strip()
-        if len(text) >= OCR_MIN_CHARS:
-            return "digital"
-    return "scanned"
+        if not file.read(5) == b"%PDF-":
+            return False
+    try:  
+        with pdfplumber.open(filepath) as file:
+            for page in file.pages[:5]:
+                text = (page.extract_text() or '').strip()
+                if len(text) >= OCR_MIN_CHARS:
+                    pdf_type = "digital"
+        return pdf_type == "digital"
+    except:
+        return False
 
 
 def extract_text(filepath):
@@ -72,7 +73,8 @@ def extract_text(filepath):
 
 
 def get_data_from_pdf(filepath, file_keep):
-    if not is_pdf(filepath):
+    if not is_digital_pdf(filepath):
+        flash("Something is wrong with the file...")
         remove_file(filepath)
         return None
     part_data = extract_text(filepath)

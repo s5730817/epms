@@ -189,8 +189,9 @@ def upload_datasheet():
     
     part_data = get_data_from_pdf(filepath, file_keep=request.form.get("file_keep"))
     if part_data is None:
-        flash("Something went wrong... Try again")
         return redirect(url_for("main.get_item", part_id=part_id))
+
+
 
     existing_record = collection.find_one({"part_id": part_id})
     if existing_record is None:
