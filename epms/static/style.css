@@ -131,6 +131,10 @@ a {
     color: var(--muted);
 }
 
+.form-error {
+    color: #8d1f1a;
+}
+
 label,
 .field-label {
     font-size: 0.95rem;

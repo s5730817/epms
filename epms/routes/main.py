@@ -123,6 +123,10 @@ def add_part():
 @login_required
 def add_part_post():
     name = request.form.get("name")
+    if len(name) > 128:
+        flash("Part name is too long")
+        return redirect(url_for("main.add_part"))
+    
     quantity = parse_quantity(request.form.get("quantity"))
     doc_link = request.form.get("doc-link")
     cat_id = request.form.get("category", type=int)
