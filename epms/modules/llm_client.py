@@ -45,7 +45,6 @@ def safe_parse(raw: str) -> dict:
 def is_alive():
     if DUMMY_PARSING:
         return True
-
     try:
         req_headers = {
             "User-Agent": "Mozilla/5.0",
@@ -55,7 +54,7 @@ def is_alive():
     except requests.exceptions.ConnectionError:
         return False
     except requests.exceptions.Timeout:
-        return True
+        return False
     return res.status_code == 200
 
 def parse_document(text):
