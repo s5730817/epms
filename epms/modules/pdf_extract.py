@@ -3,6 +3,8 @@ import hashlib
 import os
 
 import pdfplumber
+from pdfminer.pdfparser import PDFSyntaxError
+from pypdf.errors import PdfReadError
 from .llm_client import parse_document
 from werkzeug.utils import secure_filename
 from flask import flash
@@ -42,34 +44,38 @@ def remove_file(filepath):
 
 
 def is_digital_pdf(filepath):
-    with open(filepath, "rb") as file:
-        if not file.read(5) == b"%PDF-":
-            return False
-    try:  
+    pdf_type = None
+    try:
+        with open(filepath, "rb") as file:
+            if file.read(5) != b"%PDF-":
+                return False
         with pdfplumber.open(filepath) as file:
             for page in file.pages[:5]:
-                text = (page.extract_text() or '').strip()
+                text = (page.extract_text() or "").strip()
                 if len(text) >= OCR_MIN_CHARS:
                     pdf_type = "digital"
         return pdf_type == "digital"
-    except:
+    except (OSError, PDFSyntaxError, PdfReadError):
         return False
 
 
 def extract_text(filepath):
     part_data = {}
+    has_meaningful_text = False
     with pdfplumber.open(filepath) as pdf:
         # Parsed page by page, as the model's context window is small (2048 tokens)
         for page in pdf.pages:
             text = (page.extract_text() or "").strip()
             if not text:
                 continue
+            if len(text) >= OCR_MIN_CHARS:
+                has_meaningful_text = True
             page_data = parse_document(text)
             if not isinstance(page_data, dict):
                 return None
             for key, value in page_data.items():
                 part_data.setdefault(key, value)
-    return part_data
+    return part_data if has_meaningful_text else None
 
 
 def get_data_from_pdf(filepath, file_keep):
