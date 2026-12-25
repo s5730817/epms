@@ -9,6 +9,7 @@ from epms.modules.pdf_extract import save_file, get_hash, get_data_from_pdf
 from epms.routes.auth import admin_required
 from markupsafe import Markup, escape
 from werkzeug.exceptions import RequestEntityTooLarge
+from urllib.parse import urlsplit
 
 logger = logging.getLogger(__name__)
 main_bp = Blueprint("main", __name__)
@@ -96,16 +97,25 @@ def update_part_qtt():
 
 
 # Function to validate if the doc link is legit
-def validate_link(link):
-    return not link==""
+def is_valid_link(link):
+    try:
+        parts = urlsplit(link)
+        if len(link.split()) > 1:
+            return False
+        return parts.scheme in ("http", "https") and parts.netloc
+    except ValueError:
+        return False
 
 
 @main_bp.route("/update_part_link", methods=["POST"])
 @admin_required
 def update_part_link():
     new_link = request.form.get("new_link")
+    if not is_valid_link(new_link):
+        flash("Not a valid url, try again")
+        return redirect(url_for("main.get_item", part_id=request.args.get("part_id", type=int)))
     part_id = int(request.args.get("part_id"))
-    logger.debug("Part link validation completed: valid=%s", validate_link(new_link))
+    logger.debug("Part link validation completed: valid=%s", is_valid_link(new_link))
     entry = db.session.get(Part, part_id)
     entry.doc_link = new_link
     db.session.commit()
@@ -190,6 +200,7 @@ def upload_datasheet():
             f'<a href="{url_for("main.get_item", part_id=part_id)}">'
             f'{escape(existing_part_name)}</a>'
         ))
+        return redirect(url_for("main.get_item", part_id=part_id))
 
     if file.filename is None:
         flash("Something went wrong")
@@ -202,8 +213,6 @@ def upload_datasheet():
     part_data = get_data_from_pdf(filepath, file_keep=request.form.get("file_keep"))
     if part_data is None:
         return redirect(url_for("main.get_item", part_id=part_id))
-
-
 
     existing_record = collection.find_one({"part_id": part_id})
     if existing_record is None:
