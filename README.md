@@ -30,6 +30,8 @@ The `.env` file is git-ignored:
   cookies are only sent over secure connections. Leave it unset for local HTTP.
 - `EPMS_DUMMY_PARSING`: set to `1` to start without an LLM server. Datasheet
   parsing will return clearly labeled dummy component data.
+- `EPMS_GPU_OFFLOAD`: set to `1` to run the local model on a supported GPU, or
+  `0` for CPU only (the default). This setting is read by `run_llm.py`.
 
 The app loads the project-root `.env` on every process start and gives its
 values precedence over stale values inherited from the shell. Configuration is
@@ -53,14 +55,57 @@ Skip this step when `EPMS_DUMMY_PARSING` is enabled.
 In a separate terminal, from the project root with the virtual environment activated:
 
 ```bash
-python3 -m llama_cpp.server \
-  --model epms/modules/weights/Qwen2.5-7B-Instruct-Q3_K_M.gguf \
-  --chat_format chatml \
-  --n_gpu_layers -1 \
-  --port 8080
+python run_llm.py
 ```
 
-Use `--n_gpu_layers 0` if you do not have a supported GPU.
+Set `EPMS_GPU_OFFLOAD=1` in `.env` and restart the server to offload all model
+layers to the GPU. The flag requires a GPU-enabled `llama-cpp-python` build;
+it cannot add GPU support to a CPU-only installation. The launcher reports an
+error if GPU offloading is unavailable instead of silently using the CPU.
+Unset `CONFIG_FILE` when using the launcher because it overrides its settings.
+
+For an NVIDIA GPU on Windows, install a compatible NVIDIA driver, CUDA Toolkit,
+CMake, and Visual Studio C++ build tools. Open an **x64 Native Tools Command
+Prompt for Visual Studio**, activate the project's virtual environment, then
+rebuild the pinned package:
+
+```cmd
+set CMAKE_GENERATOR=Ninja
+set CC=cl.exe
+set CXX=cl.exe
+python -m pip install --no-cache-dir --force-reinstall --no-deps --no-binary llama-cpp-python -C "cmake.args=-DGGML_CUDA=ON;-DCMAKE_C_COMPILER=cl.exe;-DCMAKE_CXX_COMPILER=cl.exe" llama-cpp-python==0.3.38
+```
+
+See the [llama-cpp-python installation guide](https://github.com/abetlen/llama-cpp-python#installation-configuration)
+for other GPU backends and prerequisites. Check the server startup logs and
+GPU monitoring tools to confirm the model is actually offloaded. Restart your
+terminal or VS Code after installing CUDA so it picks up the CUDA runtime paths.
+The server must be restarted after changing the flag.
+
+Long datasheet pages are split and retried if they exceed the model's context
+limit or produce a truncated response. If parsing fails, check the inference
+server logs; a connection error is distinct from an invalid model response.
+
+### Datasheet parsing worker
+
+Start one worker in a separate terminal, using the same environment and
+database as the app:
+
+```bash
+flask datasheet-worker
+```
+
+The worker and inference server must stay running to process uploads. Uploads
+are queued in SQLite and saved on disk, so they survive logout, browser reloads,
+and app restarts. An interrupted job is retried when the worker restarts.
+Admins can see each part's latest job status on its page. Only one job per part
+can be queued or running at a time; uploads are processed in queue order. The
+page updates the status automatically and offers a reload when processing ends.
+
+The worker requires access to the same SQLite database and uploads directory as
+the app. Failed uploads and duplicate files are removed; successful files are
+retained only when "Keep the uploaded file on the server" is checked. If parsing
+fails, correct the problem and upload the file again.
 
 ### 6. Seed the database (optional)
 

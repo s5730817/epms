@@ -365,27 +365,28 @@ def test_admin_can_change_documentation_link(client, app):
 def test_duplicate_datasheet_links_to_existing_part(
     client, app, registered_user, monkeypatch
 ):
+    from epms.models import DatasheetJob
+
     with app.app_context():
         db.session.get(User, registered_user).is_admin = True
         category = add_category()
         original = add_part(category, name="Original")
         target = add_part(category, name="Target")
         original_id, target_id = original.id, target.id
+        db.session.add(DatasheetJob(
+            part_id=target_id, status="duplicate", duplicate_part_id=original_id,
+            file_hash="test", queued_at=1, keep_file=False,
+        ))
+        db.session.commit()
 
     assert client.post(
         "/login",
         data={"email": "user@example.com", "password": "Strong-Password1"},
     ).status_code == 302
-    monkeypatch.setattr("epms.routes.parts.part_collection", lambda: object())
-    monkeypatch.setattr(
-        "epms.services.datasheets.process_upload",
-        lambda collection, part_id, file, keep_file: ("duplicate", original_id),
-    )
-    response = client.post(f"/parts/{target_id}/datasheet")
-    assert response.status_code == 302
-    with client.session_transaction() as session:
-        messages = session["_flashes"]
-    assert f'href="/parts/{original_id}"' in str(messages[-1][1])
+    monkeypatch.setattr("epms.routes.parts.part_collection", lambda: StubCollection())
+    response = client.get(f"/parts/{target_id}")
+    assert response.status_code == 200
+    assert f'href="/parts/{original_id}"'.encode() in response.data
 
 
 def test_suggestions_require_two_characters_and_are_case_insensitive(

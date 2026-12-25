@@ -1,14 +1,13 @@
 import logging
 from urllib.parse import urlsplit
 
-from flask import current_app, flash, redirect, render_template, request, url_for
+from flask import current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
-from markupsafe import Markup, escape
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from epms.extensions import db
-from epms.models import Category, Part, UserStock
-from epms.services import datasheets
+from epms.models import Category, DatasheetJob, Part, UserStock
+from epms.services import datasheet_queue
 from epms.routes import main_bp
 from epms.routes.auth import admin_required
 from epms.routes.validation import MAX_SQLITE_INTEGER, get_part_if_valid, parse_quantity
@@ -46,9 +45,13 @@ def part_detail(part_id):
     part = db.session.execute(query).first()
     document = part_collection().find_one({"part_id": {"$eq": part_id}})
     part_data = document["data"] if document is not None else None
+    job = None
+    if current_user.is_admin:
+        datasheet_queue.ensure_queue_table()
+        job = db.session.get(DatasheetJob, part_id)
     return render_template(
         "part.html", part=part, part_data=part_data if part_data else None,
-        is_admin=current_user.is_admin,
+        is_admin=current_user.is_admin, job=job,
     )
 
 
@@ -171,25 +174,28 @@ def upload_datasheet(part_id=None):
     if get_part_if_valid(part_id) is None:
         flash("Please select an existing part.")
         return redirect(url_for("main.category_list"))
-    status, existing_part_id = datasheets.process_upload(
-        part_collection(), part_id, request.files.get("part_datasheet"),
+    status = datasheet_queue.enqueue(
+        part_id, request.files.get("part_datasheet"),
         bool(request.form.get("file_keep")),
     )
-    if status == "duplicate":
-        name = db.session.execute(
-            db.select(Part.name).where(Part.id == existing_part_id)
-        ).scalar_one()
-        flash(Markup(
-            f'Data already exists for part '
-            f'<a href="{url_for("main.part_detail", part_id=existing_part_id)}">'
-            f'{escape(name)}</a>'
-        ))
+    if status == "queued":
+        flash("Datasheet queued for parsing.")
+    elif status == "active":
+        flash("A datasheet for this part is already queued or being parsed.")
     elif status == "missing":
         flash("File couldn't be saved on server, try again...")
-    elif status == "unavailable":
-        flash("Error loading parsing model")
-    elif status == "invalid":
-        flash("Something is wrong with the file...")
-    elif status == "failed":
-        flash("Something went wrong... Try again")
     return redirect(url_for("main.part_detail", part_id=part_id))
+
+
+@main_bp.route("/parts/<int:part_id>/datasheet/status")
+@admin_required
+def datasheet_status(part_id):
+    if get_part_if_valid(part_id) is None:
+        return jsonify(error="Part not found."), 404
+    datasheet_queue.ensure_queue_table()
+    job = db.session.get(DatasheetJob, part_id)
+    if job is None:
+        return jsonify(error="No datasheet job found."), 404
+    response = jsonify(status=job.status)
+    response.headers["Cache-Control"] = "no-store"
+    return response

@@ -71,6 +71,17 @@ def create_app(config_file=None):
             from .seed import seed_db
             seed_db(db=db)   
 
+    @app.cli.command("datasheet-worker")
+    def datasheet_worker_command():
+        """Process queued datasheets until interrupted."""
+        from epms.services.datasheet_queue import run_worker
+
+        click.echo("Starting datasheet worker. Press Ctrl+C to stop.")
+        try:
+            run_worker()
+        except RuntimeError as error:
+            raise click.ClickException(str(error)) from error
+
     @app.cli.command("grant-admin")
     @click.argument("email")
     def grant_admin_command(email):
