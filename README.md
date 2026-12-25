@@ -106,3 +106,13 @@ MongoDB and inference clients for each app instance.
 New accounts require a 12-128 character password containing uppercase and
 lowercase letters, a number, and a symbol. Registration also requires the
 password to be entered twice.
+
+### Deletion
+
+Remove a part from its detail page to delete only your stock entry; the shared
+part and other users' stock remain available. On the Account page, users can
+delete their own account and stock. Administrators can also delete other users
+and their stock. Account deletion does not delete shared parts.
+Existing users must log in again after this update; sessions are tied to the
+account's password hash so a deleted user's session cannot access a new account
+that reuses the same database ID.

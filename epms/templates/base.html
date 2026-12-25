@@ -21,6 +21,7 @@
                 {% else %}
                     <a href="{{ url_for('main.category_list') }}">Categories</a>
                     <a href="{{ url_for('main.new_part') }}">Add part</a>
+                    <a href="{{ url_for('auth.account') }}">Account</a>
                     <form method="POST" action="{{ url_for('auth.logout') }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button class="nav-logout" type="submit">Log out</button>

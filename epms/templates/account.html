@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Account | EPMS{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Account</h1>
+        <p>Manage your account{% if current_user.is_admin %} and users{% endif %}.</p>
+    </div>
+</div>
+<section class="card">
+    <div class="card-content">
+        <h2 class="section-title">Delete your account</h2>
+        <p>This permanently deletes your account and all your stock. Parts remain available to other users.</p>
+        <form method="POST" action="{{ url_for('auth.delete_account') }}"
+            onsubmit="return confirm('Permanently delete your account and all your stock?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Delete my account</button>
+        </form>
+    </div>
+</section>
+{% if current_user.is_admin %}
+<section class="card table-card">
+    <div class="card-content"><h2 class="section-title">Users</h2></div>
+    <div class="table-wrapper">
+        <table>
+            <thead><tr><th>Username</th><th>Email</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('auth.delete_user', user_id=user.id) }}"
+                            onsubmit="return confirm('Permanently delete this user and all their stock?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" aria-label="Delete user {{ user.username }}">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td class="empty-state" colspan="3">No other users.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

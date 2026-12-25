@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 from epms.extensions import login_manager, db
 from epms.models import User
+from epms.routes.validation import MAX_SQLITE_INTEGER
 
 auth = Blueprint("auth", __name__)
 
@@ -31,10 +32,16 @@ def admin_required(view):
 @login_manager.user_loader
 def load_user(user_id):
     try:
-        user_id = int(user_id)
-    except (TypeError, ValueError):
+        raw_id, _ = user_id.split(":", 1)
+        numeric_id = int(raw_id)
+    except (AttributeError, TypeError, ValueError):
         return None
-    return db.session.get(User, user_id)
+    if not 1 <= numeric_id <= MAX_SQLITE_INTEGER:
+        return None
+    user = db.session.get(User, numeric_id)
+    if user is None or not hmac.compare_digest(user.get_id(), user_id):
+        return None
+    return user
 
 
 @auth.route("/login")
@@ -134,3 +141,44 @@ def signup_post():
 def logout():
     logout_user()
     return redirect(url_for("auth.login"))
+
+
+@auth.route("/account")
+@login_required
+def account():
+    users = []
+    if current_user.is_admin:
+        users = db.session.execute(
+            db.select(User).where(User.id != current_user.id).order_by(User.username, User.id)
+        ).scalars().all()
+    return render_template("account.html", users=users)
+
+
+@auth.route("/account/delete", methods=["POST"])
+@login_required
+def delete_account():
+    user = current_user._get_current_object()
+    db.session.delete(user)
+    db.session.commit()
+    logout_user()
+    flash("Your account and stock have been deleted.")
+    return redirect(url_for("auth.login"))
+
+
+@auth.route("/users/<int:user_id>/delete", methods=["POST"])
+@admin_required
+def delete_user(user_id):
+    if not 1 <= user_id <= MAX_SQLITE_INTEGER:
+        abort(404)
+    user = db.session.get(User, user_id)
+    if user is None:
+        abort(404)
+    deleting_self = user.id == current_user.id
+    db.session.delete(user)
+    db.session.commit()
+    if deleting_self:
+        logout_user()
+        flash("Your account and stock have been deleted.")
+        return redirect(url_for("auth.login"))
+    flash("User and stock have been deleted.")
+    return redirect(url_for("auth.account"))

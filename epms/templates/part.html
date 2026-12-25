@@ -24,18 +24,25 @@
             <form class="inline-form" method="POST" action="{{ url_for('main.update_quantity', part_id=part.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
-                    {% if part.quantity != 0%}
+                    {% if part.quantity is not none and part.quantity != 0 %}
                     <label for="new-quantity">Update quantity</label>
                     <input id="new-quantity" type="number" name="new_qtt" min="0" max="9223372036854775807" step="1" value="{{ part.quantity }}" required>
                     {% else %}
                     <input hidden id="new-quantity" type="number" name="new_qtt" value=1>
                     {% endif %}
-                    {% if part.quantity == 0 %}
+                    {% if part.quantity is none or part.quantity == 0 %}
                     <span>Not in stock</span>
                     {% endif %}
                     <button type="submit">{{ update_quantity_button_label }}</button>
                 </div>
             </form>
+            {% if part.quantity is not none %}
+            <form method="POST" action="{{ url_for('main.delete_part_stock', part_id=part.id) }}"
+                onsubmit="return confirm('Remove this part from your stock?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Remove from my stock</button>
+            </form>
+            {% endif %}
         </div>
     </section>
 

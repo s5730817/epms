@@ -75,6 +75,24 @@ def update_quantity(part_id=None):
     return redirect(url_for("main.part_detail", part_id=part_id))
 
 
+@main_bp.route("/parts/<int:part_id>/delete", methods=["POST"])
+@login_required
+def delete_part_stock(part_id):
+    part = get_part_if_valid(part_id)
+    if part is None:
+        flash("Please select an existing part.")
+        return redirect(url_for("main.category_list"))
+    entry = db.session.get(UserStock, (current_user.id, part_id))
+    if entry is None:
+        flash("That part is not in your stock.")
+        return redirect(url_for("main.part_detail", part_id=part_id))
+    category_id = part.cat_id
+    db.session.delete(entry)
+    db.session.commit()
+    flash("Part removed from your stock.")
+    return redirect(url_for("main.category_detail", cat_id=category_id))
+
+
 @main_bp.route("/update_part_link", methods=["POST"])
 @main_bp.route("/parts/<int:part_id>/documentation", methods=["POST"])
 @admin_required

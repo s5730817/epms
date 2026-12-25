@@ -179,6 +179,68 @@ def test_update_quantity_creates_then_updates_stock(
         assert stock.quantity == 9
 
 
+def test_remove_part_only_deletes_current_users_stock(
+    logged_in_client, app, registered_user, monkeypatch
+):
+    with app.app_context():
+        category = add_category()
+        part = add_part(category, quantity=0, user_id=registered_user)
+        other = User(email="other@example.com", username="other", password_hash="unused")
+        db.session.add(other)
+        db.session.flush()
+        db.session.add(UserStock(user_id=other.id, part_id=part.id, quantity=12))
+        db.session.commit()
+        category_id, part_id, other_id = category.id, part.id, other.id
+
+    monkeypatch.setattr("epms.routes.parts.part_collection", lambda: StubCollection())
+    page = logged_in_client.get(f"/parts/{part_id}")
+    assert f'action="/parts/{part_id}/delete"'.encode() in page.data
+
+    response = logged_in_client.post(f"/parts/{part_id}/delete")
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith(f"/categories/{category_id}")
+    with app.app_context():
+        assert db.session.get(UserStock, (registered_user, part_id)) is None
+        assert db.session.get(UserStock, (other_id, part_id)).quantity == 12
+        assert db.session.get(Part, part_id) is not None
+
+    assert b"R100" not in logged_in_client.get(f"/categories/{category_id}").data
+    page = logged_in_client.get(f"/parts/{part_id}")
+    assert b"Not in stock" in page.data
+    assert b"Remove from my stock" not in page.data
+    assert logged_in_client.post(
+        f"/parts/{part_id}/quantity", data={"new_qtt": "2"}
+    ).status_code == 302
+    with app.app_context():
+        assert db.session.get(UserStock, (registered_user, part_id)).quantity == 2
+
+
+def test_remove_part_handles_missing_stock_and_invalid_part(logged_in_client, app):
+    with app.app_context():
+        part_id = add_part(add_category()).id
+    response = logged_in_client.post(f"/parts/{part_id}/delete")
+    assert response.headers["Location"].endswith(f"/parts/{part_id}")
+    with logged_in_client.session_transaction() as session:
+        assert session["_flashes"][-1][1] == "That part is not in your stock."
+    for invalid_id in ("999999", str(2**63)):
+        response = logged_in_client.post(f"/parts/{invalid_id}/delete")
+        assert response.headers["Location"].endswith("/categories")
+
+
+def test_remove_part_requires_login_and_csrf(client, logged_in_client, app, registered_user):
+    with app.app_context():
+        part_id = add_part(add_category(), quantity=3, user_id=registered_user).id
+    anonymous = app.test_client()
+    with app.app_context():
+        assert anonymous.post(f"/parts/{part_id}/delete").status_code == 302
+    with app.app_context():
+        assert logged_in_client.get(f"/parts/{part_id}/delete").status_code == 405
+        app.config["WTF_CSRF_ENABLED"] = True
+        assert logged_in_client.post(f"/parts/{part_id}/delete").status_code == 400
+    with app.app_context():
+        assert db.session.get(UserStock, (registered_user, part_id)).quantity == 3
+
+
 def test_part_page_shows_stock_and_hides_admin_controls(
     logged_in_client, app, registered_user, monkeypatch
 ):
