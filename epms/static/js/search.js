@@ -24,8 +24,20 @@ input.addEventListener("input", debounce(async () => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const items = await res.json();
-        console.log(items);
-        list.innerHTML = items.map(n => `<a href="/categories/part/${n.part_id}"><button>${n.name}</button></a>`).join("");
+
+        list.replaceChildren();
+
+        items.forEach(n => {
+            const a = document.createElement("a");
+            a.href = `/categories/part/${n.part_id}`;
+            const btn = document.createElement("button");
+            btn.textContent = n.name;
+            a.appendChild(btn);
+            list.appendChild(a);
+        })
+
+        //console.log(items);
+        //list.innerHTML = items.map(n => `<a href="/categories/part/${n.part_id}"><button>${n.name}</button></a>`).join("");
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
         console.error(err);
