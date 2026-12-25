@@ -1,13 +1,15 @@
 from urllib.parse import urlsplit
+from weakref import finalize
 
 from flask import Flask, flash, redirect, request
 from flask_wtf.csrf import CSRFError
-from epms.config import BaseConfig as config
-from epms.extensions import csrf, db, login_manager
+from epms.config import BaseConfig, configure_app
+from epms.extensions import csrf, db, init_mongo, login_manager
 from flask_login import current_user
 from epms.routes.auth import auth as auth_blueprint
-from epms.routes.main import main_bp as main_blueprint
-from epms.modules.part_search import PartSearchCache
+from epms.routes import main_bp as main_blueprint
+from epms.services.llm_client import init_llm
+from epms.services.part_search import PartSearchCache
 
 
 def register_extensions(app):
@@ -37,20 +39,26 @@ def register_extensions(app):
     
     login_manager.init_app(app)
 
-def create_app(config_file=config):
+def create_app(config_file=None):
     app =  Flask(__name__)
-    app.config.from_object(config_file)
+    app.config.from_object(BaseConfig)
+    if config_file is not None:
+        app.config.from_object(config_file)
+    configure_app(app)
+    init_mongo(app)
+    init_llm(app)
     app.extensions["part_search_cache"] = PartSearchCache()
+    finalize(app, app.extensions["part_search_cache"].close)
     register_extensions(app)
         
     @app.cli.command("seed")
     def seed_command():
         with app.app_context():
-            from .models import seed_db
+            from .seed import seed_db
             seed_db(db=db)   
     return app
 
 
 if __name__ == "__main__":
-    app = create_app(config_file=config)
+    app = create_app()
     app.run(debug=False )

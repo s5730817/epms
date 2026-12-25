@@ -1,18 +1,19 @@
 import logging
+from weakref import finalize
 from openai import OpenAI, OpenAIError
-from epms.config import BaseConfig
 import json
 import requests
+from flask import current_app
 
 logger = logging.getLogger(__name__)
-LOCAL_INFERENCE_URL = BaseConfig.LOCAL_INFERENCE_URL
-INFERENCE_API_KEY = BaseConfig.INFERENCE_API_KEY
-DUMMY_PARSING = BaseConfig.DUMMY_PARSING
-
-client = None if LOCAL_INFERENCE_URL is None else OpenAI(
-    base_url=f"{LOCAL_INFERENCE_URL}/v1",
-    api_key=INFERENCE_API_KEY,
-)
+def init_llm(app):
+    client = None if app.config["DUMMY_PARSING"] else OpenAI(
+        base_url=f'{app.config["LOCAL_INFERENCE_URL"]}/v1',
+        api_key=app.config["INFERENCE_API_KEY"],
+    )
+    app.extensions["llm_client"] = client
+    if client is not None:
+        finalize(app, client.close)
 
 
 SYSTEM_PROMPT = """You are an expert in electronic components.
@@ -44,16 +45,15 @@ def safe_parse(raw: str) -> dict:
     return value
 
 def is_alive():
-    if DUMMY_PARSING:
+    if current_app.config["DUMMY_PARSING"]:
         return True
-    if LOCAL_INFERENCE_URL is None:
-        raise RuntimeError("local_inference_url is required when dummy parsing is disabled")
+    local_inference_url = current_app.config["LOCAL_INFERENCE_URL"]
     try:
         req_headers = {
             "User-Agent": "Mozilla/5.0",
             "Accept-Encoding": "identity",
         }
-        res = requests.get(LOCAL_INFERENCE_URL + "/v1/models", timeout=3, headers=req_headers)
+        res = requests.get(local_inference_url + "/v1/models", timeout=3, headers=req_headers)
     except requests.exceptions.ConnectionError:
         return False
     except requests.exceptions.Timeout:
@@ -61,7 +61,7 @@ def is_alive():
     return res.status_code == 200
 
 def parse_document(text):
-    if DUMMY_PARSING:
+    if current_app.config["DUMMY_PARSING"]:
         return {
             "component_type": "Dummy electronic component",
             "voltage_range": "3.0 V - 5.5 V",
@@ -69,6 +69,7 @@ def parse_document(text):
             "note": "Dummy data generated without an LLM",
         }
 
+    client = current_app.extensions["llm_client"]
     if client is None:
         raise RuntimeError("LLM client is required when dummy parsing is disabled")
 

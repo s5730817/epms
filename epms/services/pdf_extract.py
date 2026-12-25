@@ -6,12 +6,15 @@ import tempfile
 import pdfplumber
 from pdfminer.pdfparser import PDFSyntaxError
 from pypdf.errors import PdfReadError
-from .llm_client import parse_document
+from epms.services.llm_client import parse_document
 from werkzeug.utils import secure_filename
-from flask import flash
 
 OCR_MIN_CHARS = 50
 logger = logging.getLogger(__name__)
+
+
+class InvalidPDFError(Exception):
+    pass
 
 def save_file(file):
     if file is None or not file.filename:
@@ -90,17 +93,7 @@ def extract_text(filepath):
     return part_data if has_meaningful_text else None
 
 
-def get_data_from_pdf(filepath, file_keep):
-    parsed_successfully = False
-    try:
-        if not is_digital_pdf(filepath):
-            flash("Something is wrong with the file...")
-            return None
-        part_data = extract_text(filepath)
-        if part_data is None:
-            return None
-        parsed_successfully = True
-        return part_data
-    finally:
-        if not file_keep or not parsed_successfully:
-            remove_file(filepath)
+def get_data_from_pdf(filepath):
+    if not is_digital_pdf(filepath):
+        raise InvalidPDFError
+    return extract_text(filepath)

@@ -12,6 +12,8 @@ class TestConfig:
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     WTF_CSRF_ENABLED = False
+    MONGO_URL = "mongodb://localhost:27017"
+    DUMMY_PARSING = True
 
 
 @pytest.fixture()
@@ -23,6 +25,7 @@ def app():
         yield app
         db.session.remove()
         db.drop_all()
+        app.extensions["mongo_client"].close()
 
 
 @pytest.fixture()

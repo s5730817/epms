@@ -78,3 +78,40 @@ def test_dummy_parsing_does_not_require_inference_settings():
         "EPMS_DUMMY_PARSING": "1",
     }
     assert start_app(settings).returncode == 0
+
+
+def test_app_clients_use_each_apps_configuration(monkeypatch):
+    from epms import create_app
+    from epms.services import llm_client
+
+    class FakeClient:
+        def __init__(self, base_url, api_key):
+            self.base_url = base_url
+            self.api_key = api_key
+
+        def close(self):
+            pass
+
+    class FirstConfig:
+        SECRET_KEY = "first"
+        MONGO_URL = "mongodb://localhost:27017"
+        DUMMY_PARSING = True
+
+    class SecondConfig:
+        SECRET_KEY = "second"
+        MONGO_URL = "mongodb://localhost:27018"
+        DUMMY_PARSING = False
+        LOCAL_INFERENCE_URL = "http://localhost:9000"
+        INFERENCE_API_KEY = "second-key"
+
+    monkeypatch.setattr(llm_client, "OpenAI", FakeClient)
+    first = create_app(FirstConfig)
+    second = create_app(SecondConfig)
+    try:
+        assert first.extensions["mongo_client"] is not second.extensions["mongo_client"]
+        assert first.extensions["llm_client"] is None
+        assert second.extensions["llm_client"].base_url == "http://localhost:9000/v1"
+        assert second.extensions["llm_client"].api_key == "second-key"
+    finally:
+        first.extensions["mongo_client"].close()
+        second.extensions["mongo_client"].close()

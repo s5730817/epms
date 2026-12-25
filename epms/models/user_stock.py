@@ -1,5 +1,4 @@
 from epms.extensions import db
-from epms.models import *
 from sqlalchemy import ForeignKey
 
 class UserStock(db.Model):

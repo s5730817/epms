@@ -6,7 +6,7 @@
         <h1>Category inventory</h1>
         <p>Parts currently available in your stock.</p>
     </div>
-    <a class="button secondary" href="{{ url_for('main.get_categories') }}">&larr; All categories</a>
+    <a class="button secondary" href="{{ url_for('main.category_list') }}">&larr; All categories</a>
 </div>
 
 <section class="card table-card">
@@ -32,7 +32,7 @@
                                 <span>Not added</span>
                             {% endif %}
                         </td>
-                        <td><a class="table-action" href="{{ url_for('main.get_item', part_id=part.id) }}">Details</a></td>
+                        <td><a class="table-action" href="{{ url_for('main.part_detail', part_id=part.id) }}">Details</a></td>
                     </tr>
                 {% else %}
                     <tr><td class="empty-state" colspan="4">No parts in this category yet.</td></tr>

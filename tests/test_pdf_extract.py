@@ -5,7 +5,8 @@ import pytest
 from pdfminer.pdfparser import PDFSyntaxError
 from pypdf.errors import PdfReadError
 
-from epms.modules import pdf_extract
+from epms.services import pdf_extract
+from epms.services import datasheets
 
 
 class FakePdf:
@@ -140,28 +141,70 @@ def test_save_file_removes_partial_upload_when_saving_fails(tmp_path, monkeypatc
 
 
 @pytest.mark.parametrize("file_keep", [False, True])
-def test_get_data_from_pdf_removes_upload_when_parsing_fails(
+def test_upload_removes_file_when_parsing_fails(
     tmp_path, monkeypatch, file_keep
 ):
     filepath = tmp_path / "datasheet.pdf"
     filepath.write_bytes(b"%PDF-")
     monkeypatch.setattr(pdf_extract, "is_digital_pdf", lambda path: True)
     monkeypatch.setattr(pdf_extract, "extract_text", lambda path: None)
+    monkeypatch.setattr(datasheets, "save_file", lambda file: filepath)
+    monkeypatch.setattr(datasheets.llm_client, "is_alive", lambda: True)
+    collection = type("Collection", (), {"find_one": lambda self, query: None})()
 
-    assert pdf_extract.get_data_from_pdf(filepath, file_keep=file_keep) is None
+    assert datasheets.process_upload(collection, 1, None, file_keep) == ("failed", None)
     assert not filepath.exists()
 
 
 @pytest.mark.parametrize("file_keep", [False, True])
-def test_get_data_from_pdf_keeps_file_only_after_success_when_requested(
+def test_upload_keeps_file_only_after_success_when_requested(
     tmp_path, monkeypatch, file_keep
 ):
     filepath = tmp_path / "datasheet.pdf"
     filepath.write_bytes(b"%PDF-")
     monkeypatch.setattr(pdf_extract, "is_digital_pdf", lambda path: True)
     monkeypatch.setattr(pdf_extract, "extract_text", lambda path: {"part": "data"})
+    monkeypatch.setattr(datasheets, "save_file", lambda file: filepath)
+    monkeypatch.setattr(datasheets.llm_client, "is_alive", lambda: True)
+    collection = type(
+        "Collection", (),
+        {"find_one": lambda self, query: None, "insert_one": lambda self, document: None},
+    )()
 
-    assert pdf_extract.get_data_from_pdf(filepath, file_keep=file_keep) == {
-        "part": "data"
-    }
+    assert datasheets.process_upload(collection, 1, None, file_keep) == ("success", None)
     assert filepath.exists() is file_keep
+
+
+def test_upload_removes_duplicate_even_when_file_should_be_kept(tmp_path, monkeypatch):
+    filepath = tmp_path / "datasheet.pdf"
+    filepath.write_bytes(b"%PDF-")
+    monkeypatch.setattr(datasheets, "save_file", lambda file: filepath)
+    collection = type(
+        "Collection", (), {"find_one": lambda self, query: {"part_id": 42}}
+    )()
+
+    assert datasheets.process_upload(collection, 1, None, True) == ("duplicate", 42)
+    assert not filepath.exists()
+
+
+def test_upload_updates_existing_part_data(tmp_path, monkeypatch):
+    filepath = tmp_path / "datasheet.pdf"
+    filepath.write_bytes(b"%PDF-")
+    monkeypatch.setattr(datasheets, "save_file", lambda file: filepath)
+    monkeypatch.setattr(datasheets.llm_client, "is_alive", lambda: True)
+    monkeypatch.setattr(datasheets, "get_data_from_pdf", lambda path: {"voltage": "5V"})
+
+    class Collection:
+        def find_one(self, query):
+            return {"part_id": 1} if "part_id" in query else None
+
+        def update_one(self, query, update):
+            self.query = query
+            self.update = update
+
+    collection = Collection()
+    assert datasheets.process_upload(collection, 1, None, True) == ("success", None)
+    assert collection.query == {"part_id": 1}
+    assert collection.update["$set"]["data"] == {"voltage": "5V"}
+    assert collection.update["$set"]["file_hash"] == pdf_extract.get_hash(filepath)
+    assert filepath.exists()

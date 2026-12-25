@@ -10,6 +10,12 @@ class PartSearchCache:
         self._lock = Lock()
         self._connection = None
 
+    def close(self):
+        with self._lock:
+            if self._connection is not None:
+                self._connection.close()
+                self._connection = None
+
     def search(self, query):
         with self._lock:
             if self._connection is None:

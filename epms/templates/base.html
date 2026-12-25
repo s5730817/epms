@@ -11,7 +11,7 @@
 <body>
     <header class="site-header">
         <nav class="navbar" aria-label="Main navigation">
-            <a class="brand" href="{{ url_for('main.get_categories') if is_logged else url_for('auth.login') }}">
+            <a class="brand" href="{{ url_for('main.category_list') if is_logged else url_for('auth.login') }}">
                 <span>EPMS</span> Inventory
             </a>
             <div class="nav-links">
@@ -19,8 +19,8 @@
                     <a href="{{ url_for('auth.login') }}">Login</a>
                     <a class="nav-primary" href="{{ url_for('auth.signup') }}">Sign up</a>
                 {% else %}
-                    <a href="{{ url_for('main.get_categories') }}">Categories</a>
-                    <a href="{{ url_for('main.add_part') }}">Add part</a>
+                    <a href="{{ url_for('main.category_list') }}">Categories</a>
+                    <a href="{{ url_for('main.new_part') }}">Add part</a>
                     <form method="POST" action="{{ url_for('auth.logout') }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button class="nav-logout" type="submit">Log out</button>

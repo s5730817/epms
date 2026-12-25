@@ -28,7 +28,7 @@ def seed_db(db):
     print("------------------- Do you still want to proceed? [YES/n] ------------------")
     print("INPUT >>> ", end="")
     answer = input().lower()
-    while answer != "YES" and answer != "n":
+    while answer != "yes" and answer != "n":
         answer = input("Please enter `YES` or `n` >>> ").lower()
 
     if answer == "n":

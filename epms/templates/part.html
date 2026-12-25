@@ -2,13 +2,13 @@
 {% block title %}{{ part.name }} | EPMS{% endblock %}
 {% block content %}
 {% set upload_label = "Update datasheet" if part_data is not none else "Upload datasheet" %}
-{% set update_qtt_button_label = "Update quantity" if part.quantity is not none and part.quantity > 0 else "Add to stock" %}
+{% set update_quantity_button_label = "Update quantity" if part.quantity is not none and part.quantity > 0 else "Add to stock" %}
 <div class="page-header">
     <div>
         <h1>{{ part.name }}</h1>
         <p>Manage stock, documentation, and extracted part data.</p>
     </div>
-    <a class="button secondary" href="{{ url_for('main.get_categories') }}">&larr; Categories</a>
+    <a class="button secondary" href="{{ url_for('main.category_list') }}">&larr; Categories</a>
 </div>
 
 <div class="detail-grid">
@@ -21,7 +21,7 @@
                 <strong>{{ part.quantity }}</strong>
                 {% endif %}
             </div>
-            <form class="inline-form" method="POST" action="{{ url_for('main.update_part_qtt', part_id=part.id) }}">
+            <form class="inline-form" method="POST" action="{{ url_for('main.update_quantity', part_id=part.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     {% if part.quantity != 0%}
@@ -33,7 +33,7 @@
                     {% if part.quantity == 0 %}
                     <span>Not in stock</span>
                     {% endif %}
-                    <button type="submit">{{ update_qtt_button_label }}</button>
+                    <button type="submit">{{ update_quantity_button_label }}</button>
                 </div>
             </form>
         </div>
@@ -50,7 +50,7 @@
                 {% endif %}
             </p>
             {% if is_admin %}
-            <form class="form-stack" method="POST" action="{{ url_for('main.update_part_link', part_id=part.id) }}">
+            <form class="form-stack" method="POST" action="{{ url_for('main.update_documentation', part_id=part.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="new-link">Documentation URL</label>

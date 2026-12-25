@@ -59,7 +59,7 @@ def login_post():
         return render_template("login.html", email=email), 401
 
     login_user(user, remember=remember)
-    return redirect(url_for("main.get_categories"))
+    return redirect(url_for("main.category_list"))
 
 
 @auth.route("/signup", methods=["GET"])

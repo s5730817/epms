@@ -70,6 +70,12 @@ This creates test categories, parts, users, and stock entries:
 flask seed
 ```
 
+Seeding replaces the SQLite tables after confirmation but does not reset MongoDB.
+Existing extracted datasheets can therefore refer to different parts after seeding.
+Back up both databases and reconcile or reset the MongoDB `epms.parts` collection
+separately before relying on seeded part data. The existing tracked SQLite file is
+potentially local data and should be handled accordingly.
+
 ### 7. Start the web app
 
 ```bash
@@ -86,6 +92,14 @@ first search loads it from the main database; subsequent searches use the cache.
 Parts added through the app are available after their transaction commits.
 Run a single app process: changes made directly to the database or by another
 process are not synchronized and require a restart to appear in search.
+
+The application still accepts the original part and search URLs. New links use
+`/parts/<id>`, `/parts/new`, `/parts/<id>/quantity`,
+`/parts/<id>/documentation`, and `/parts/<id>/datasheet`.
+
+Routes are grouped by feature in `epms/routes`; datasheet processing, inference,
+and part search live in `epms/services`. The application factory configures the
+MongoDB and inference clients for each app instance.
 
 ### Account passwords
 

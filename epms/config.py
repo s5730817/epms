@@ -10,15 +10,14 @@ ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 load_dotenv(dotenv_path=ENV_FILE, override=True)
 
 
-def required_setting(name: str) -> str:
-    value = os.getenv(name)
+def required_setting(value, name):
     if not value or not value.strip():
         raise RuntimeError(f"{name} must be set to a non-empty value in the environment or {ENV_FILE}")
     return value
 
 
-def load_inference_url() -> str:
-    value = required_setting("local_inference_url")
+def load_inference_url(value):
+    value = required_setting(value, "local_inference_url")
     try:
         parsed = urlsplit(value)
         valid = (
@@ -40,16 +39,12 @@ class BaseConfig:
     MAX_CONTENT_LENGTH = 5*1000*1000 # 5 MB upload size
     SQLALCHEMY_DATABASE_URI = "sqlite:///event_database.db"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SECRET_KEY = required_setting("SECRET_KEY")
-    MONGO_URL = required_setting("mongo_url")
     DUMMY_PARSING = os.getenv("EPMS_DUMMY_PARSING", "").lower() in {
         "1",
         "true",
         "yes",
         "on",
     }
-    LOCAL_INFERENCE_URL = None if DUMMY_PARSING else load_inference_url()
-    INFERENCE_API_KEY = None if DUMMY_PARSING else required_setting("inference_api_key")
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = os.getenv("EPMS_COOKIE_SECURE", "").lower() in {
@@ -62,3 +57,20 @@ class BaseConfig:
     REMEMBER_COOKIE_SAMESITE = "Lax"
     REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
     REMEMBER_COOKIE_DURATION = timedelta(days=7)
+
+
+def configure_app(app):
+    app.config["SECRET_KEY"] = required_setting(
+        app.config.get("SECRET_KEY") or os.getenv("SECRET_KEY"), "SECRET_KEY"
+    )
+    app.config["MONGO_URL"] = required_setting(
+        app.config.get("MONGO_URL") or os.getenv("mongo_url"), "mongo_url"
+    )
+    if not app.config["DUMMY_PARSING"]:
+        app.config["LOCAL_INFERENCE_URL"] = load_inference_url(
+            app.config.get("LOCAL_INFERENCE_URL") or os.getenv("local_inference_url")
+        )
+        app.config["INFERENCE_API_KEY"] = required_setting(
+            app.config.get("INFERENCE_API_KEY") or os.getenv("inference_api_key"),
+            "inference_api_key",
+        )

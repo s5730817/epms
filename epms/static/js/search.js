@@ -18,7 +18,7 @@ input.addEventListener("input", debounce(async () => {
     controller = new AbortController();
 
     try {
-        const res = await fetch(`/api/suggest?q=${encodeURIComponent(q)}`, {
+        const res = await fetch(`/api/parts/suggestions?q=${encodeURIComponent(q)}`, {
             signal: controller.signal,
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -29,15 +29,13 @@ input.addEventListener("input", debounce(async () => {
 
         items.forEach(n => {
             const a = document.createElement("a");
-            a.href = `/categories/part/${n.part_id}`;
+            a.href = `/parts/${n.part_id}`;
             const btn = document.createElement("button");
             btn.textContent = n.name;
             a.appendChild(btn);
             list.appendChild(a);
         })
 
-        //console.log(items);
-        //list.innerHTML = items.map(n => `<a href="/categories/part/${n.part_id}"><button>${n.name}</button></a>`).join("");
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
         console.error(err);

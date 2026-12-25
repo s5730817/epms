@@ -13,7 +13,7 @@
 </div>
 <section class="card">
     <div class="card-content">
-        <form class="form-stack" method="POST" action="{{ url_for('main.add_part_post') }}">
+        <form class="form-stack" method="POST" action="{{ url_for('main.create_part') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="name">Part name</label>
@@ -40,7 +40,7 @@
                 </select>
             </div>
             <div class="inline-form">
-                <a class="button secondary" href="{{ url_for('main.get_categories') }}">Cancel</a>
+                <a class="button secondary" href="{{ url_for('main.category_list') }}">Cancel</a>
                 <button type="submit">Add part</button>
             </div>
         </form>

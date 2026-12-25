@@ -51,7 +51,7 @@ def test_authenticated_navigation_uses_inventory_links(logged_in_client):
     assert response.status_code == 200
     assert b'class="brand" href="/categories"' in response.data
     assert b'href="/categories">Categories</a>' in response.data
-    assert b'href="/add_part">Add part</a>' in response.data
+    assert b'href="/parts/new">Add part</a>' in response.data
     assert b'action="/logout"' in response.data
     assert b'name="csrf_token"' in response.data
     assert b'href="/signup"' not in response.data
@@ -124,8 +124,8 @@ def test_category_inventory_is_scoped_to_current_user(
     assert b"Owned resistor" in response.data
     assert b">7<" in response.data
     assert b"Other resistor" not in response.data
-    assert f'/categories/part/{owned_part_id}'.encode() in response.data
-    assert f'/categories/part/{private_part_id}'.encode() not in response.data
+    assert f'/parts/{owned_part_id}'.encode() in response.data
+    assert f'/parts/{private_part_id}'.encode() not in response.data
 
 
 def test_add_part_creates_part_and_initial_stock(
@@ -167,7 +167,7 @@ def test_update_quantity_creates_then_updates_stock(
         f"/update_part_qtt?part_id={part_id}", data={"new_qtt": "4"}
     )
     second_response = logged_in_client.post(
-        f"/update_part_qtt?part_id={part_id}", data={"new_qtt": "9"}
+        f"/parts/{part_id}/quantity", data={"new_qtt": "9"}
     )
 
     assert first_response.status_code == 302
@@ -188,8 +188,8 @@ def test_part_page_shows_stock_and_hides_admin_controls(
         part_id = part.id
 
     monkeypatch.setattr(
-        "epms.routes.main.collection",
-        StubCollection({"data": {"Resistance": "100 ohm"}}),
+        "epms.routes.parts.part_collection",
+        lambda: StubCollection({"data": {"Resistance": "100 ohm"}}),
     )
     response = logged_in_client.get(f"/categories/part/{part_id}")
 
@@ -201,6 +201,7 @@ def test_part_page_shows_stock_and_hides_admin_controls(
     assert b"Update datasheet" not in response.data
     assert b'action="/update_part_link' not in response.data
     assert b'name="part_datasheet"' not in response.data
+    assert logged_in_client.get(f"/parts/{part_id}").status_code == 200
 
 
 def test_non_admin_cannot_change_documentation_link(
@@ -253,6 +254,32 @@ def test_admin_can_change_documentation_link(client, app):
         )
 
 
+def test_duplicate_datasheet_links_to_existing_part(
+    client, app, registered_user, monkeypatch
+):
+    with app.app_context():
+        db.session.get(User, registered_user).is_admin = True
+        category = add_category()
+        original = add_part(category, name="Original")
+        target = add_part(category, name="Target")
+        original_id, target_id = original.id, target.id
+
+    assert client.post(
+        "/login",
+        data={"email": "user@example.com", "password": "Strong-Password1"},
+    ).status_code == 302
+    monkeypatch.setattr("epms.routes.parts.part_collection", lambda: object())
+    monkeypatch.setattr(
+        "epms.services.datasheets.process_upload",
+        lambda collection, part_id, file, keep_file: ("duplicate", original_id),
+    )
+    response = client.post(f"/parts/{target_id}/datasheet")
+    assert response.status_code == 302
+    with client.session_transaction() as session:
+        messages = session["_flashes"]
+    assert f'href="/parts/{original_id}"' in str(messages[-1][1])
+
+
 def test_suggestions_require_two_characters_and_are_case_insensitive(
     logged_in_client, app
 ):
@@ -282,6 +309,7 @@ def test_suggestions_require_two_characters_and_are_case_insensitive(
         "R100-4",
         "R100-5",
     ]
+    assert logged_in_client.get("/api/parts/suggestions?q=R1").get_json() == response.get_json()
 
 
 def test_suggestions_load_names_once_and_search_cached_data(logged_in_client, app):

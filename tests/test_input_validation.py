@@ -36,7 +36,7 @@ def test_add_part_rejects_invalid_quantity(
     )
 
     assert response.status_code == 302
-    assert response.headers["Location"].endswith("/add_part")
+    assert response.headers["Location"].endswith("/parts/new")
     with app.app_context():
         assert db.session.query(Part).filter_by(name="Invalid stock").count() == 0
         assert db.session.query(UserStock).filter_by(user_id=registered_user).count() == 0
@@ -59,7 +59,7 @@ def test_add_part_rejects_quantity_above_sqlite_integer_max(
     )
 
     assert response.status_code == 302
-    assert response.headers["Location"].endswith("/add_part")
+    assert response.headers["Location"].endswith("/parts/new")
     with app.app_context():
         assert db.session.query(Part).filter_by(name="Overflow quantity").count() == 0
         assert db.session.query(UserStock).filter_by(user_id=registered_user).count() == 0
@@ -83,7 +83,7 @@ def test_quantity_update_rejects_negative_value(
     )
 
     assert response.status_code == 302
-    assert response.headers["Location"].endswith(f"/categories/part/{part_id}")
+    assert response.headers["Location"].endswith(f"/parts/{part_id}")
     with app.app_context():
         assert db.session.get(UserStock, (registered_user, part_id)).quantity == 5
 
@@ -101,14 +101,14 @@ def test_quantity_update_handles_non_numeric_value(logged_in_client, app):
     )
 
     assert response.status_code == 302
-    assert response.headers["Location"].endswith(f"/categories/part/{part_id}")
+    assert response.headers["Location"].endswith(f"/parts/{part_id}")
 
 
 def test_unknown_part_page_redirects_with_message(logged_in_client, app, monkeypatch):
     app.config["PROPAGATE_EXCEPTIONS"] = False
     monkeypatch.setattr(
-        "epms.routes.main.collection",
-        type("Collection", (), {"find_one": lambda self, query: None})(),
+        "epms.routes.parts.part_collection",
+        lambda: type("Collection", (), {"find_one": lambda self, query: None})(),
     )
 
     response = logged_in_client.get("/categories/part/999999", follow_redirects=True)
@@ -171,7 +171,7 @@ def test_invalid_part_ids_redirect_before_updates(
     def unexpected_save(file):
         pytest.fail("Invalid part IDs must be rejected before saving files")
 
-    monkeypatch.setattr("epms.routes.main.save_file", unexpected_save)
+    monkeypatch.setattr("epms.services.datasheets.save_file", unexpected_save)
     path = f"/{endpoint}"
     if part_id is not None:
         path += f"?part_id={part_id}"
@@ -194,8 +194,8 @@ def test_invalid_quantity_flashes_message_on_part_page(
         part_id = part.id
 
     monkeypatch.setattr(
-        "epms.routes.main.collection",
-        type("Collection", (), {"find_one": lambda self, query: None})(),
+        "epms.routes.parts.part_collection",
+        lambda: type("Collection", (), {"find_one": lambda self, query: None})(),
     )
     response = logged_in_client.post(
         f"/update_part_qtt?part_id={part_id}",
@@ -225,10 +225,10 @@ def test_valid_datasheet_part_reaches_upload_handling(client, app, registered_us
         data={"email": "user@example.com", "password": "Strong-Password1"},
     ).status_code == 302
     saved_files = []
-    monkeypatch.setattr("epms.routes.main.save_file", lambda file: saved_files.append(file))
+    monkeypatch.setattr("epms.services.datasheets.save_file", lambda file: saved_files.append(file))
 
     response = client.post(f"/update_datasheet?part_id={part_id}")
 
     assert response.status_code == 302
-    assert response.headers["Location"].endswith(f"/categories/part/{part_id}")
+    assert response.headers["Location"].endswith(f"/parts/{part_id}")
     assert saved_files == [None]

@@ -4,7 +4,7 @@ from unittest.mock import Mock
 import pytest
 from openai import OpenAIError
 
-from epms.modules import llm_client
+from epms.services import llm_client
 
 
 @pytest.mark.parametrize(
@@ -38,19 +38,19 @@ def test_safe_parse_rejects_invalid_responses(content):
         ([SimpleNamespace(message=SimpleNamespace(content='```\n{"x": 1}\n```'))], {"x": 1}),
     ],
 )
-def test_parse_document_handles_response_content(monkeypatch, choices, expected):
+def test_parse_document_handles_response_content(app, choices, expected):
     create = Mock(return_value=SimpleNamespace(choices=choices))
     client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
-    monkeypatch.setattr(llm_client, "DUMMY_PARSING", False)
-    monkeypatch.setattr(llm_client, "client", client)
+    app.config["DUMMY_PARSING"] = False
+    app.extensions["llm_client"] = client
 
     assert llm_client.parse_document("datasheet") == expected
 
 
-def test_parse_document_handles_request_error(monkeypatch):
+def test_parse_document_handles_request_error(app):
     create = Mock(side_effect=OpenAIError("request failed"))
     client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
-    monkeypatch.setattr(llm_client, "DUMMY_PARSING", False)
-    monkeypatch.setattr(llm_client, "client", client)
+    app.config["DUMMY_PARSING"] = False
+    app.extensions["llm_client"] = client
 
     assert llm_client.parse_document("datasheet") is None

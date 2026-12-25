@@ -1,4 +1,5 @@
-import os
+from flask import Blueprint
 
-UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+main_bp = Blueprint("main", __name__)
+
+from . import categories, parts, search
