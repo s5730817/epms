@@ -24,7 +24,11 @@
                 {% for part, quantity in user_category_parts %}
                     <tr>
                         <td><strong>{{ part.name }}</strong></td>
-                        <td>{{ quantity }}</td>
+                        <td><span>{{ quantity }}</span>
+                            {% if quantity < 10 %}
+                            <span class="stock-warning">Low stock</span>
+                            {% endif %}
+                        </td>
                         <td>
                             {% if part.doc_link %}
                                 <a href="{{ part.doc_link }}" target="_blank" rel="noopener">Open datasheet</a>

@@ -135,6 +135,36 @@ def test_category_inventory_is_scoped_to_current_user(
     assert f'/parts/{private_part_id}'.encode() not in response.data
 
 
+@pytest.mark.parametrize("quantity,low_stock", [(0, True), (1, True), (9, True), (10, False), (11, False)])
+def test_low_stock_warning_on_inventory_and_part(
+    logged_in_client, app, registered_user, monkeypatch, quantity, low_stock
+):
+    with app.app_context():
+        category = add_category()
+        part = add_part(category, quantity=quantity, user_id=registered_user)
+        category_id, part_id = category.id, part.id
+
+    monkeypatch.setattr("epms.routes.parts.part_collection", lambda: StubCollection())
+    warning = b'<span class="stock-warning">Low stock</span>'
+    for path in (f"/categories/{category_id}", f"/parts/{part_id}"):
+        response = logged_in_client.get(path)
+        assert response.status_code == 200
+        assert (warning in response.data) is low_stock
+
+
+def test_part_without_stock_has_no_low_stock_warning(logged_in_client, app, monkeypatch):
+    with app.app_context():
+        part = add_part(add_category())
+        part_id = part.id
+
+    monkeypatch.setattr("epms.routes.parts.part_collection", lambda: StubCollection())
+    response = logged_in_client.get(f"/parts/{part_id}")
+
+    assert response.status_code == 200
+    assert b"Not in stock" in response.data
+    assert b"Low stock" not in response.data
+
+
 def test_add_part_creates_part_and_initial_stock(
     logged_in_client, app, registered_user
 ):

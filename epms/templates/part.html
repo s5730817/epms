@@ -16,9 +16,14 @@
         <div class="card-content">
             <h2 class="section-title">Stock quantity</h2>
             <div class="metadata-row">
-                {% if part.quantity != 0 and part.quantity is not none %}
+                {% if part.quantity is not none %}
                 <span>Currently available</span>
-                <strong>{{ part.quantity }}</strong>
+                <span>
+                    <strong>{{ part.quantity }}</strong>
+                    {% if part.quantity < 10 %}
+                    <span class="stock-warning">Low stock</span>
+                    {% endif %}
+                </span>
                 {% endif %}
             </div>
             <form class="inline-form" method="POST" action="{{ url_for('main.update_quantity', part_id=part.id) }}">
