@@ -12,7 +12,7 @@
     <a class="button" href="{{ url_for('main.new_part') }}">+ Add part</a>
 </div>
 <label for="search">Search parts</label>
-<input id="search" type="text">
+<input id="search" type="text" data-part-search>
 <ul id="suggestions" class="search-suggestions"></ul>
 <ul class="category-grid">
     {% for category in categories %}

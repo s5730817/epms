@@ -165,6 +165,15 @@ def test_part_without_stock_has_no_low_stock_warning(logged_in_client, app, monk
     assert b"Low stock" not in response.data
 
 
+def test_new_part_page_includes_existing_part_search(logged_in_client):
+    response = logged_in_client.get("/parts/new")
+
+    assert response.status_code == 200
+    assert b"data-part-search" in response.data
+    assert b'id="suggestions-status"' in response.data
+    assert b'<ul id="suggestions" class="search-suggestions"></ul>' in response.data
+
+
 def test_add_part_creates_part_and_initial_stock(
     logged_in_client, app, registered_user
 ):

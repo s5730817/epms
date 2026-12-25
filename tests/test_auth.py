@@ -105,7 +105,7 @@ def test_login_accepts_registered_account(client):
     assert response.headers["Location"].endswith("/categories")
 
 
-def test_search_script_only_loads_on_categories_page(client):
+def test_search_script_loads_on_part_search_pages(client):
     assert b"js/search.js" not in client.get("/login").data
 
     signup(client)
@@ -115,7 +115,7 @@ def test_search_script_only_loads_on_categories_page(client):
     )
 
     assert b"js/search.js" in client.get("/categories").data
-    assert b"js/search.js" not in client.get("/add_part").data
+    assert b"js/search.js" in client.get("/add_part").data
 
 
 def test_oauth_callback_route_is_removed(app):

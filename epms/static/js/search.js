@@ -1,5 +1,6 @@
-const input = document.getElementById("search");
+const input = document.querySelector("[data-part-search]");
 const list = document.getElementById("suggestions");
+const suggestionsStatus = document.getElementById("suggestions-status");
 let controller = null;
 
 function debounce(fn, ms) {
@@ -7,25 +8,18 @@ function debounce(fn, ms) {
     return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
 }
 
-input.addEventListener("input", debounce(async () => {
-    const q = input.value.trim();
-    if (q.length < 2) {
-        list.innerHTML = "";
-        return;
-    }
-
-    if (controller) controller.abort();
-    controller = new AbortController();
-
+const searchParts = debounce(async q => {
+    if (q.length < 2) return;
+    const requestController = new AbortController();
+    controller = requestController;
     try {
         const res = await fetch(`/api/parts/suggestions?q=${encodeURIComponent(q)}`, {
-            signal: controller.signal,
+            signal: requestController.signal,
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const items = await res.json();
-
-        list.replaceChildren();
+        if (requestController.signal.aborted) return;
 
         items.forEach(n => {
             const item = document.createElement("li");
@@ -36,9 +30,21 @@ input.addEventListener("input", debounce(async () => {
             item.appendChild(a);
             list.appendChild(item);
         });
-
+        if (suggestionsStatus) {
+            suggestionsStatus.textContent = items.length
+                ? "Existing parts: select one to view or add it to your stock."
+                : "No matching parts found.";
+        }
     } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (requestController.signal.aborted) return;
         console.error(err);
+        if (suggestionsStatus) suggestionsStatus.textContent = "Unable to search existing parts. Please try again.";
     }
-}, 250));
+}, 250);
+
+input.addEventListener("input", () => {
+    if (controller) controller.abort();
+    list.replaceChildren();
+    if (suggestionsStatus) suggestionsStatus.textContent = "";
+    searchParts(input.value.trim());
+});
