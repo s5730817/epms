@@ -1,6 +1,6 @@
 import logging
 
-from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash, abort
+from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash
 from epms.models import *
 from epms.extensions import db, mongo_client
 from flask_login import current_user, login_required
@@ -21,13 +21,19 @@ def parse_quantity(value):
     try:
         quantity = int(value)
     except (TypeError, ValueError):
-        abort(400, description="Quantity must be a whole number.")
+        raise ValueError("Quantity must be a whole number.") from None
 
     if quantity < 0:
-        abort(400, description="Quantity cannot be negative.")
+        raise ValueError("Quantity cannot be negative.")
     if quantity > MAX_QUANTITY:
-        abort(400, description=f"Quantity cannot exceed {MAX_QUANTITY}.")
+        raise ValueError(f"Quantity cannot exceed {MAX_QUANTITY}.")
     return quantity
+
+
+def get_part_if_valid(part_id):
+    if part_id is None or not 1 <= part_id <= MAX_QUANTITY:
+        return None
+    return db.session.get(Part, part_id)
 
 
 @main_bp.route("/categories")
@@ -40,6 +46,10 @@ def get_categories():
 @main_bp.route("/categories/<int:cat_id>")
 @login_required
 def get_category(cat_id):
+    if not 1 <= cat_id <= MAX_QUANTITY or db.session.get(Category, cat_id) is None:
+        flash("That category does not exist.")
+        return redirect(url_for("main.get_categories"))
+
     user = User.query.get_or_404(current_user.id)
     user_category_parts_query = (
         db.select(Part, UserStock.quantity)
@@ -54,8 +64,9 @@ def get_category(cat_id):
 @main_bp.route("/categories/part/<int:part_id>")
 @login_required
 def get_item(part_id):
-    if db.session.get(Part, part_id) is None:
-        abort(404)
+    if get_part_if_valid(part_id) is None:
+        flash("That part does not exist.")
+        return redirect(url_for("main.get_categories"))
 
     part_query = (
     db.select(Part.id, Part.name, Part.doc_link, UserStock.quantity)
@@ -77,12 +88,16 @@ def get_item(part_id):
 @main_bp.route("/update_part_qtt", methods=["POST"])
 @login_required
 def update_part_qtt():
-    new_qtt = parse_quantity(request.form.get("new_qtt"))
     part_id = request.args.get("part_id", type=int)
-    if part_id is None:
-        abort(400, description="A valid part ID is required.")
-    if db.session.get(Part, part_id) is None:
-        abort(404)
+    if get_part_if_valid(part_id) is None:
+        flash("Please select an existing part.")
+        return redirect(url_for("main.get_categories"))
+
+    try:
+        new_qtt = parse_quantity(request.form.get("new_qtt"))
+    except ValueError as error:
+        flash(str(error))
+        return redirect(url_for("main.get_item", part_id=part_id))
 
     entry = db.session.get(UserStock, (current_user.id, part_id))
     if not entry:
@@ -110,13 +125,17 @@ def is_valid_link(link):
 @main_bp.route("/update_part_link", methods=["POST"])
 @admin_required
 def update_part_link():
+    part_id = request.args.get("part_id", type=int)
+    entry = get_part_if_valid(part_id)
+    if entry is None:
+        flash("Please select an existing part.")
+        return redirect(url_for("main.get_categories"))
+
     new_link = request.form.get("new_link")
-    if not is_valid_link(new_link):
+    if not new_link or not is_valid_link(new_link):
         flash("Not a valid url, try again")
-        return redirect(url_for("main.get_item", part_id=request.args.get("part_id", type=int)))
-    part_id = int(request.args.get("part_id"))
+        return redirect(url_for("main.get_item", part_id=part_id))
     logger.debug("Part link validation completed: valid=%s", is_valid_link(new_link))
-    entry = db.session.get(Part, part_id)
     entry.doc_link = new_link
     db.session.commit()
     logger.info("Part link updated")
@@ -135,7 +154,7 @@ def add_part():
 @main_bp.route("/add_part", methods=["POST"])
 @login_required
 def add_part_post():
-    name = request.form.get("name")
+    name = request.form.get("name", "")
 
     if len(name) < 3:
         flash("Part name is too short")
@@ -145,11 +164,16 @@ def add_part_post():
         flash("Part name is too long")
         return redirect(url_for("main.add_part"))
     
-    quantity = parse_quantity(request.form.get("quantity"))
+    try:
+        quantity = parse_quantity(request.form.get("quantity"))
+    except ValueError as error:
+        flash(str(error))
+        return redirect(url_for("main.add_part"))
     doc_link = request.form.get("doc-link")
     cat_id = request.form.get("category", type=int)
-    if cat_id is None or db.session.get(Category, cat_id) is None:
-        abort(400, description="A valid category is required.")
+    if cat_id is None or not 1 <= cat_id <= MAX_QUANTITY or db.session.get(Category, cat_id) is None:
+        flash("Please select an existing category.")
+        return redirect(url_for("main.add_part"))
 
     part = Part(
         name=name,
@@ -175,14 +199,18 @@ def add_part_post():
 def too_large(e):
     flash("The uploaded file is too large.")
     part_id = request.args.get("part_id", type=int)
-    if part_id is not None:
+    if get_part_if_valid(part_id) is not None:
         return redirect(url_for("main.get_item", part_id=part_id))
     return redirect(url_for("main.get_categories"))
 
 @main_bp.route("/update_datasheet", methods=["POST"])
 @admin_required
 def upload_datasheet():
-    part_id = int(request.args.get("part_id", None))
+    part_id = request.args.get("part_id", type=int)
+    if get_part_if_valid(part_id) is None:
+        flash("Please select an existing part.")
+        return redirect(url_for("main.get_categories"))
+
     file = request.files.get("part_datasheet")
     filepath = save_file(file)
     if filepath is None:
