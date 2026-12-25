@@ -1,6 +1,7 @@
 from urllib.parse import urlsplit
 from weakref import finalize
 
+import click
 from flask import Flask, flash, redirect, request
 from flask_wtf.csrf import CSRFError
 from epms.config import BaseConfig, configure_app
@@ -56,6 +57,32 @@ def create_app(config_file=None):
         with app.app_context():
             from .seed import seed_db
             seed_db(db=db)   
+
+    @app.cli.command("grant-admin")
+    @click.argument("email")
+    def grant_admin_command(email):
+        """Grant administrator access to an existing account by email."""
+        from epms.models import User
+
+        email = email.strip().lower()
+        users = db.session.execute(
+            db.select(User).where(db.func.lower(User.email) == email).limit(2)
+        ).scalars().all()
+        if not users:
+            raise click.ClickException("No account found with that email.")
+        if len(users) > 1:
+            raise click.ClickException("Multiple accounts match that email; resolve the duplicate emails first.")
+
+        user = users[0]
+        if user.is_admin:
+            click.echo(f"{user.email} is already an administrator.")
+            return
+
+        user.is_admin = True
+        db.session.commit()
+        app.logger.info("Granted administrator privileges to user ID %s", user.id)
+        click.echo(f"Administrator access granted to {user.email}.")
+
     return app
 
 

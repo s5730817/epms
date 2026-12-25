@@ -125,6 +125,45 @@ def test_oauth_callback_route_is_removed(app):
     )
 
 
+def test_grant_admin_command_promotes_existing_user(app, logged_in_client, registered_user):
+    runner = app.test_cli_runner()
+
+    response = runner.invoke(args=["grant-admin", " USER@EXAMPLE.COM "])
+    assert response.exit_code == 0
+    assert "Administrator access granted to user@example.com." in response.output
+    with app.app_context():
+        assert db.session.get(User, registered_user).is_admin
+    assert b'id="user-search"' in logged_in_client.get("/account").data
+
+    repeated = runner.invoke(args=["grant-admin", "user@example.com"])
+    assert repeated.exit_code == 0
+    assert "already an administrator" in repeated.output
+
+
+def test_grant_admin_command_rejects_missing_account(app, registered_user):
+    response = app.test_cli_runner().invoke(args=["grant-admin", "missing@example.com"])
+
+    assert response.exit_code != 0
+    assert "No account found" in response.output
+    with app.app_context():
+        assert not db.session.get(User, registered_user).is_admin
+
+
+def test_grant_admin_command_rejects_ambiguous_email(app, registered_user):
+    with app.app_context():
+        db.session.add(User(
+            email="USER@example.com", username="duplicate", password_hash="unused"
+        ))
+        db.session.commit()
+
+    response = app.test_cli_runner().invoke(args=["grant-admin", "user@example.com"])
+
+    assert response.exit_code != 0
+    assert "Multiple accounts match" in response.output
+    with app.app_context():
+        assert all(not user.is_admin for user in db.session.execute(db.select(User)).scalars())
+
+
 def test_delete_own_account_removes_stock_and_logs_out(
     logged_in_client, app, registered_user
 ):
