@@ -107,17 +107,24 @@ New accounts require a 12-128 character password containing uppercase and
 lowercase letters, a number, and a symbol. Registration also requires the
 password to be entered twice.
 
-### Grant administrator access
+### Manage administrator access
 
 Create the account first, then run this command from the project root using the
-same configuration and database as the app:
+same configuration and database as the app to grant access:
 
 ```bash
 flask grant-admin user@example.com
 ```
 
-Only give server access to trusted operators: the command grants full
-administrator privileges. It does not create an account or revoke privileges.
+To revoke access, run:
+
+```bash
+flask revoke-admin user@example.com
+```
+
+Only give server access to trusted operators: these commands manage full
+administrator privileges. They do not create or delete accounts. The last
+administrator can be revoked; use `grant-admin` to restore access if needed.
 
 ### Deletion
 

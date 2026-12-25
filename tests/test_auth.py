@@ -164,6 +164,61 @@ def test_grant_admin_command_rejects_ambiguous_email(app, registered_user):
         assert all(not user.is_admin for user in db.session.execute(db.select(User)).scalars())
 
 
+def test_revoke_admin_command_removes_access(app, logged_in_client, registered_user):
+    with app.app_context():
+        db.session.get(User, registered_user).is_admin = True
+        db.session.commit()
+    with app.app_context():
+        assert b'id="user-search"' in logged_in_client.get("/account").data
+
+    runner = app.test_cli_runner()
+    with app.app_context():
+        response = runner.invoke(args=["revoke-admin", " USER@EXAMPLE.COM "])
+
+    assert response.exit_code == 0
+    assert "Administrator access revoked from user@example.com." in response.output
+    with app.app_context():
+        assert not db.session.get(User, registered_user).is_admin
+    with app.app_context():
+        assert b'id="user-search"' not in logged_in_client.get("/account").data
+    with app.app_context():
+        assert logged_in_client.post(f"/users/{registered_user}/delete").status_code == 403
+
+    with app.app_context():
+        repeated = runner.invoke(args=["revoke-admin", "user@example.com"])
+    assert repeated.exit_code == 0
+    assert "is not an administrator" in repeated.output
+
+
+def test_revoke_admin_command_rejects_missing_account(app, registered_user):
+    with app.app_context():
+        db.session.get(User, registered_user).is_admin = True
+        db.session.commit()
+
+    response = app.test_cli_runner().invoke(args=["revoke-admin", "missing@example.com"])
+
+    assert response.exit_code != 0
+    assert "No account found" in response.output
+    with app.app_context():
+        assert db.session.get(User, registered_user).is_admin
+
+
+def test_revoke_admin_command_rejects_ambiguous_email(app, registered_user):
+    with app.app_context():
+        db.session.get(User, registered_user).is_admin = True
+        db.session.add(User(
+            email="USER@example.com", username="duplicate", password_hash="unused", is_admin=True
+        ))
+        db.session.commit()
+
+    response = app.test_cli_runner().invoke(args=["revoke-admin", "user@example.com"])
+
+    assert response.exit_code != 0
+    assert "Multiple accounts match" in response.output
+    with app.app_context():
+        assert all(user.is_admin for user in db.session.execute(db.select(User)).scalars())
+
+
 def test_delete_own_account_removes_stock_and_logs_out(
     logged_in_client, app, registered_user
 ):

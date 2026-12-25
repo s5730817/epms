@@ -13,6 +13,19 @@ from epms.services.llm_client import init_llm
 from epms.services.part_search import PartSearchCache
 
 
+def _admin_command_user(email):
+    from epms.models import User
+
+    users = db.session.execute(
+        db.select(User).where(db.func.lower(User.email) == email.strip().lower()).limit(2)
+    ).scalars().all()
+    if not users:
+        raise click.ClickException("No account found with that email.")
+    if len(users) > 1:
+        raise click.ClickException("Multiple accounts match that email; resolve the duplicate emails first.")
+    return users[0]
+
+
 def register_extensions(app):
     db.init_app(app)
     csrf.init_app(app)
@@ -62,18 +75,7 @@ def create_app(config_file=None):
     @click.argument("email")
     def grant_admin_command(email):
         """Grant administrator access to an existing account by email."""
-        from epms.models import User
-
-        email = email.strip().lower()
-        users = db.session.execute(
-            db.select(User).where(db.func.lower(User.email) == email).limit(2)
-        ).scalars().all()
-        if not users:
-            raise click.ClickException("No account found with that email.")
-        if len(users) > 1:
-            raise click.ClickException("Multiple accounts match that email; resolve the duplicate emails first.")
-
-        user = users[0]
+        user = _admin_command_user(email)
         if user.is_admin:
             click.echo(f"{user.email} is already an administrator.")
             return
@@ -82,6 +84,20 @@ def create_app(config_file=None):
         db.session.commit()
         app.logger.info("Granted administrator privileges to user ID %s", user.id)
         click.echo(f"Administrator access granted to {user.email}.")
+
+    @app.cli.command("revoke-admin")
+    @click.argument("email")
+    def revoke_admin_command(email):
+        """Revoke administrator access from an existing account by email."""
+        user = _admin_command_user(email)
+        if not user.is_admin:
+            click.echo(f"{user.email} is not an administrator.")
+            return
+
+        user.is_admin = False
+        db.session.commit()
+        app.logger.info("Revoked administrator privileges from user ID %s", user.id)
+        click.echo(f"Administrator access revoked from {user.email}.")
 
     return app
 
