@@ -1,5 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Account | EPMS{% endblock %}
+{% block scripts %}
+{% if current_user.is_admin %}
+<script src="{{ url_for('static', filename='js/user_search.js') }}" defer></script>
+{% endif %}
+{% endblock %}
 {% block content %}
 <div class="page-header">
     <div>
@@ -20,13 +25,20 @@
 </section>
 {% if current_user.is_admin %}
 <section class="card table-card">
-    <div class="card-content"><h2 class="section-title">Users</h2></div>
+    <div class="card-content">
+        <h2 class="section-title">Users</h2>
+        <div class="form-group">
+            <label for="user-search">Search by username</label>
+            <input id="user-search" type="text" autocomplete="off" aria-controls="user-list">
+            <div id="user-search-status" class="form-help" role="status"></div>
+        </div>
+    </div>
     <div class="table-wrapper">
         <table>
             <thead><tr><th>Username</th><th>Email</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-            <tbody>
+            <tbody id="user-list">
                 {% for user in users %}
-                <tr>
+                <tr data-username="{{ user.username }}">
                     <td>{{ user.username }}</td>
                     <td>{{ user.email }}</td>
                     <td>

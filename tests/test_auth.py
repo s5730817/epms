@@ -145,6 +145,8 @@ def test_delete_own_account_removes_stock_and_logs_out(
     page = logged_in_client.get("/account")
     assert b'action="/account/delete"' in page.data
     assert b"<h2 class=\"section-title\">Users</h2>" not in page.data
+    assert b'id="user-search"' not in page.data
+    assert b"js/user_search.js" not in page.data
     response = logged_in_client.post("/account/delete")
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/login")
@@ -188,6 +190,9 @@ def test_admin_can_delete_another_user_and_their_stock(client, app, registered_u
         app.config["WTF_CSRF_ENABLED"] = True
         page = client.get("/account")
         assert f'action="/users/{registered_user}/delete"'.encode() in page.data
+        assert b'id="user-search"' in page.data
+        assert b'data-username="test-user"' in page.data
+        assert b"js/user_search.js" in page.data
         token = re.search(rb'name="csrf_token" value="([^"]+)"', page.data).group(1).decode()
         assert client.post(f"/users/{registered_user}/delete").status_code == 400
         response = client.post(f"/users/{registered_user}/delete", data={"csrf_token": token})
