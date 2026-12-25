@@ -1,5 +1,5 @@
 import logging
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 from dotenv import load_dotenv
 import json
 import os
@@ -38,9 +38,19 @@ Return as JSON only."""
 def safe_parse(raw: str) -> dict:
     text = raw.strip()
     if text.startswith("```"):
-        text = text.split("```json", 2)[1].rsplit("```", 1)[0]
-    
-    return text.strip()
+        lines = text.splitlines()
+        if (
+            len(lines) < 3
+            or lines[0].strip().lower() not in ("```", "```json")
+            or lines[-1].strip() != "```"
+        ):
+            raise ValueError("Invalid JSON code fence")
+        text = "\n".join(lines[1:-1])
+
+    value = json.loads(text)
+    if not isinstance(value, dict):
+        raise ValueError("Expected a JSON object")
+    return value
 
 def is_alive():
     if DUMMY_PARSING:
@@ -76,7 +86,16 @@ def parse_document(text):
             temperature=0,
             response_format={"type": "json_object"},
         )
-        return json.loads(safe_parse(res.choices[0].message.content))
-    except Exception as e:
-        logger.error("Document parsing failed (%s)", type(e).__name__)
+    except OpenAIError as e:
+        logger.error("LLM request failed (%s)", type(e).__name__)
+        return None
+
+    if not res.choices or not res.choices[0].message.content:
+        logger.error("LLM returned an empty response")
+        return None
+
+    try:
+        return safe_parse(res.choices[0].message.content)
+    except ValueError as e:
+        logger.error("LLM returned invalid JSON (%s)", type(e).__name__)
         return None
