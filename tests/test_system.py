@@ -95,6 +95,13 @@ def test_categories_page_lists_categories(logged_in_client, app):
     assert b"Capacitors" in response.data
 
 
+def test_categories_page_has_labelled_search_results(logged_in_client):
+    response = logged_in_client.get("/categories")
+
+    assert b'<label for="search">Search parts</label>' in response.data
+    assert b'<ul id="suggestions" class="search-suggestions"></ul>' in response.data
+
+
 def test_category_inventory_is_scoped_to_current_user(
     logged_in_client, app, registered_user
 ):

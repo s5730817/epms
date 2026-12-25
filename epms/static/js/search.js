@@ -28,13 +28,14 @@ input.addEventListener("input", debounce(async () => {
         list.replaceChildren();
 
         items.forEach(n => {
+            const item = document.createElement("li");
             const a = document.createElement("a");
             a.href = `/parts/${n.part_id}`;
-            const btn = document.createElement("button");
-            btn.textContent = n.name;
-            a.appendChild(btn);
-            list.appendChild(a);
-        })
+            a.className = "button";
+            a.textContent = n.name;
+            item.appendChild(a);
+            list.appendChild(item);
+        });
 
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
