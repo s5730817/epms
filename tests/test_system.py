@@ -1,4 +1,5 @@
 import pytest
+from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
 from epms.extensions import db
@@ -280,4 +281,48 @@ def test_suggestions_require_two_characters_and_are_case_insensitive(
         "r100-3",
         "R100-4",
         "R100-5",
+    ]
+
+
+def test_suggestions_load_names_once_and_search_cached_data(logged_in_client, app):
+    with app.app_context():
+        category = add_category()
+        part = add_part(category, name="R100-1")
+        part_id = part.id
+        engine = db.engine
+
+    part_selects = []
+
+    def record_select(conn, cursor, statement, parameters, context, executemany):
+        if statement.lstrip().upper().startswith("SELECT") and "FROM parts" in statement:
+            part_selects.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record_select)
+    try:
+        expected = [{"name": "R100-1", "part_id": part_id}]
+        assert logged_in_client.get("/api/suggest?q=R1").get_json() == expected
+        assert logged_in_client.get("/api/suggest?q=100").get_json() == expected
+        assert logged_in_client.get("/api/suggest?q=R_00").get_json() == expected
+        assert len(part_selects) == 1
+    finally:
+        event.remove(engine, "before_cursor_execute", record_select)
+
+
+def test_added_part_is_searchable_after_cache_is_warmed(logged_in_client, app):
+    with app.app_context():
+        category_id = add_category().id
+
+    assert logged_in_client.get("/api/suggest?q=new").get_json() == []
+    response = logged_in_client.post(
+        "/add_part",
+        data={"name": "New resistor", "quantity": "3", "category": str(category_id)},
+    )
+    assert response.status_code == 302
+    with app.app_context():
+        part_id = db.session.execute(
+            db.select(Part.id).where(Part.name == "New resistor")
+        ).scalar_one()
+
+    assert logged_in_client.get("/api/suggest?q=NEW").get_json() == [
+        {"name": "New resistor", "part_id": part_id}
     ]

@@ -2,26 +2,29 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 from pymongo import MongoClient
-from dotenv import load_dotenv
-import os
+from pymongo.errors import ConfigurationError, InvalidURI
+from pymongo.uri_parser import parse_uri
+from epms.config import BaseConfig
 import atexit
 import signal
 import sys
-from pathlib import Path
-
-ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
-load_dotenv(dotenv_path=ENV_FILE, override=True)
 
 login_manager = LoginManager()
 
 db = SQLAlchemy()
 csrf = CSRFProtect()
 
-mongo_url = os.getenv("mongo_url")
-if not mongo_url:
-    raise RuntimeError(f"mongo_url is not configured in {ENV_FILE}")
-
-mongo_client = MongoClient(mongo_url)
+if (
+    not BaseConfig.MONGO_URL.startswith(("mongodb://", "mongodb+srv://"))
+    or any(character.isspace() for character in BaseConfig.MONGO_URL)
+):
+    raise RuntimeError("mongo_url must be a valid MongoDB connection URI")
+try:
+    # Validate SRV options without triggering a DNS lookup during startup.
+    parse_uri(BaseConfig.MONGO_URL.replace("mongodb+srv://", "mongodb://", 1))
+    mongo_client = MongoClient(BaseConfig.MONGO_URL, connect=False)
+except (ConfigurationError, InvalidURI, ValueError):
+    raise RuntimeError("mongo_url must be a valid MongoDB connection URI") from None
 
 def mongo_connection_shutdown():
     mongo_client.close()

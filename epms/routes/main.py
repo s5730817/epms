@@ -1,6 +1,6 @@
 import logging
 
-from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash
+from flask import Blueprint, current_app, render_template, request, redirect, url_for, jsonify, flash
 from epms.models import *
 from epms.extensions import db, mongo_client
 from flask_login import current_user, login_required
@@ -183,6 +183,7 @@ def add_part_post():
 
     db.session.add(part)
     db.session.flush()
+    part_id = part.id
 
     stock_entry = UserStock(
         user_id=current_user.id, 
@@ -192,6 +193,7 @@ def add_part_post():
     logger.info("Part added by an authenticated user")
     db.session.add(stock_entry)
     db.session.commit()
+    current_app.extensions["part_search_cache"].add(part_id, name)
     return redirect(url_for("main.get_categories"))
 
 
@@ -260,13 +262,8 @@ def suggest():
     if len(q) < 2:
         return jsonify([])
 
-    results = (
-        Part.query
-        .filter(Part.name.ilike(f"%{q}%"))
-        .limit(5)
-        .all()
-    )
+    results = current_app.extensions["part_search_cache"].search(q)
     logger.debug("Part suggestion query returned %d results", len(results))
-    return jsonify([{"name":p.name, "part_id":p.id} for p in results])
+    return jsonify([{"name": name, "part_id": part_id} for part_id, name in results])
 
 

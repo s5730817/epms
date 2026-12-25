@@ -1,6 +1,7 @@
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -9,18 +10,46 @@ ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 load_dotenv(dotenv_path=ENV_FILE, override=True)
 
 
-def load_secret_key() -> str:
-    configured_key = os.getenv("SECRET_KEY")
-    if not configured_key:
-        raise RuntimeError(f"SECRET_KEY is not configured in {ENV_FILE}")
-    return configured_key
+def required_setting(name: str) -> str:
+    value = os.getenv(name)
+    if not value or not value.strip():
+        raise RuntimeError(f"{name} must be set to a non-empty value in the environment or {ENV_FILE}")
+    return value
+
+
+def load_inference_url() -> str:
+    value = required_setting("local_inference_url")
+    try:
+        parsed = urlsplit(value)
+        valid = (
+            parsed.scheme in {"http", "https"}
+            and bool(parsed.hostname)
+            and parsed.port != 0
+            and not parsed.query
+            and not parsed.fragment
+            and not any(character.isspace() or character == "\\" for character in value)
+        )
+    except ValueError:
+        valid = False
+    if not valid:
+        raise RuntimeError("local_inference_url must be a valid HTTP(S) base URL without a query or fragment")
+    return value.rstrip("/")
 
 
 class BaseConfig:
     MAX_CONTENT_LENGTH = 5*1000*1000 # 5 MB upload size
     SQLALCHEMY_DATABASE_URI = "sqlite:///event_database.db"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SECRET_KEY = load_secret_key()
+    SECRET_KEY = required_setting("SECRET_KEY")
+    MONGO_URL = required_setting("mongo_url")
+    DUMMY_PARSING = os.getenv("EPMS_DUMMY_PARSING", "").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    LOCAL_INFERENCE_URL = None if DUMMY_PARSING else load_inference_url()
+    INFERENCE_API_KEY = None if DUMMY_PARSING else required_setting("inference_api_key")
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = os.getenv("EPMS_COOKIE_SECURE", "").lower() in {

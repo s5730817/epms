@@ -1,25 +1,16 @@
 import logging
 from openai import OpenAI, OpenAIError
-from dotenv import load_dotenv
+from epms.config import BaseConfig
 import json
-import os
 import requests
-from pathlib import Path
 
 logger = logging.getLogger(__name__)
-ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
-load_dotenv(dotenv_path=ENV_FILE, override=True)
-LOCAL_INFERENCE_URL = os.getenv("local_inference_url")
-INFERENCE_API_KEY = os.getenv("inference_api_key")
-DUMMY_PARSING = os.getenv("EPMS_DUMMY_PARSING", "").lower() in {
-    "1",
-    "true",
-    "yes",
-    "on",
-}
+LOCAL_INFERENCE_URL = BaseConfig.LOCAL_INFERENCE_URL
+INFERENCE_API_KEY = BaseConfig.INFERENCE_API_KEY
+DUMMY_PARSING = BaseConfig.DUMMY_PARSING
 
-client = None if DUMMY_PARSING else OpenAI(
-    base_url=LOCAL_INFERENCE_URL + "/v1",
+client = None if LOCAL_INFERENCE_URL is None else OpenAI(
+    base_url=f"{LOCAL_INFERENCE_URL}/v1",
     api_key=INFERENCE_API_KEY,
 )
 
@@ -55,6 +46,8 @@ def safe_parse(raw: str) -> dict:
 def is_alive():
     if DUMMY_PARSING:
         return True
+    if LOCAL_INFERENCE_URL is None:
+        raise RuntimeError("local_inference_url is required when dummy parsing is disabled")
     try:
         req_headers = {
             "User-Agent": "Mozilla/5.0",
@@ -75,6 +68,9 @@ def parse_document(text):
             "operating_temperature": "-40 C to +85 C",
             "note": "Dummy data generated without an LLM",
         }
+
+    if client is None:
+        raise RuntimeError("LLM client is required when dummy parsing is disabled")
 
     try:
         res = client.chat.completions.create(

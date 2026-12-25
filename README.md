@@ -18,28 +18,22 @@ pip install -r requirements.txt
 
 ### 3. Create the `.env` file
 
-Copy the template to `.env` in the project root. The real `.env` is git-ignored:
+Create a `.env` file in the project root, or set these environment variables.
+The `.env` file is git-ignored:
 
-```bash
-cp .env.example .env
-```
-
-Then edit `.env` as needed:
-
-- `mongo_url`: connection string for your MongoDB instance.
-- `local_inference_url`: base URL of the LLM server. Do not include `/v1`; the client adds it.
-- `inference_api_key`: any non-empty string for the local server.
-- `SECRET_KEY`: a long, random value used to sign sessions and CSRF tokens. Set
-  this in every deployment so sessions remain valid across process restarts.
-  During local development, if it is unset, EPMS generates and stores a key in
-  `instance/.secret_key`.
+- `mongo_url`: required MongoDB connection URI, starting with `mongodb://` or `mongodb+srv://`.
+- `local_inference_url`: required HTTP(S) base URL of the LLM server unless dummy parsing is enabled. Do not include `/v1`; the client adds it.
+- `inference_api_key`: required non-empty string for the local server unless dummy parsing is enabled.
+- `SECRET_KEY`: required long, random value used to sign sessions and CSRF tokens.
+  Keep it consistent across process restarts.
 - `EPMS_COOKIE_SECURE`: set to `1` behind HTTPS so session and remember-me
   cookies are only sent over secure connections. Leave it unset for local HTTP.
 - `EPMS_DUMMY_PARSING`: set to `1` to start without an LLM server. Datasheet
   parsing will return clearly labeled dummy component data.
 
 The app loads the project-root `.env` on every process start and gives its
-values precedence over stale values inherited from the shell.
+values precedence over stale values inherited from the shell. Configuration is
+validated on startup; this does not verify that MongoDB or the LLM server is reachable.
 
 ### 4. Optional: download the LLM weights
 
@@ -84,6 +78,14 @@ flask run
 
 `.flaskenv` already sets `FLASK_APP=epms` and debug mode. The app is then available at
 <http://127.0.0.1:5000>.
+
+### Part search cache
+
+Part suggestions use a per-process, in-memory cache of part names and IDs. The
+first search loads it from the main database; subsequent searches use the cache.
+Parts added through the app are available after their transaction commits.
+Run a single app process: changes made directly to the database or by another
+process are not synchronized and require a restart to appear in search.
 
 ### Account passwords
 

@@ -7,6 +7,7 @@ from epms.extensions import csrf, db, login_manager
 from flask_login import current_user
 from epms.routes.auth import auth as auth_blueprint
 from epms.routes.main import main_bp as main_blueprint
+from epms.modules.part_search import PartSearchCache
 
 
 def register_extensions(app):
@@ -39,6 +40,7 @@ def register_extensions(app):
 def create_app(config_file=config):
     app =  Flask(__name__)
     app.config.from_object(config_file)
+    app.extensions["part_search_cache"] = PartSearchCache()
     register_extensions(app)
         
     @app.cli.command("seed")
