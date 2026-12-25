@@ -5,7 +5,7 @@ from epms.models import *
 from epms.extensions import db, mongo_client
 from flask_login import current_user, login_required
 from epms.modules import llm_client
-from epms.modules.pdf_extract import save_file, get_hash, get_data_from_pdf
+from epms.modules.pdf_extract import save_file, get_hash, get_data_from_pdf, remove_file
 from epms.routes.auth import admin_required
 from markupsafe import Markup, escape
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -218,42 +218,44 @@ def upload_datasheet():
     if filepath is None:
         flash("File couldn't be saved on server, try again...")
         return redirect(url_for("main.get_item", part_id=part_id))
-    
-    file_hash = get_hash(filepath)
-    query_hash = {"file_hash": file_hash}
-    query_hash_result = collection.find_one(query_hash)
-    if query_hash_result is not None:
-        part_name_query = db.select(Part.name).where(Part.id == int(query_hash_result["part_id"]))
-        existing_part_name = db.session.execute(part_name_query).scalar_one()
-        flash(Markup(
-            f'Data already exists for part '
-            f'<a href="{url_for("main.get_item", part_id=part_id)}">'
-            f'{escape(existing_part_name)}</a>'
-        ))
-        return redirect(url_for("main.get_item", part_id=part_id))
+    keep_file = bool(request.form.get("file_keep"))
+    completed = False
+    try:
+        file_hash = get_hash(filepath)
+        query_hash_result = collection.find_one({"file_hash": file_hash})
+        if query_hash_result is not None:
+            existing_part_id = query_hash_result["part_id"]
+            part_name_query = db.select(Part.name).where(Part.id == existing_part_id)
+            existing_part_name = db.session.execute(part_name_query).scalar_one()
+            flash(Markup(
+                f'Data already exists for part '
+                f'<a href="{url_for("main.get_item", part_id=existing_part_id)}">'
+                f'{escape(existing_part_name)}</a>'
+            ))
+            return redirect(url_for("main.get_item", part_id=part_id))
 
-    if file.filename is None:
-        flash("Something went wrong")
-        return redirect(url_for("main.get_item", part_id=part_id))
+        if not llm_client.is_alive():
+            flash("Error loading parsing model")
+            return redirect(url_for("main.get_item", part_id=part_id))
 
-    if not llm_client.is_alive():
-        flash("Error loading parsing model")
-        return redirect(url_for("main.get_item", part_id=part_id))
-    
-    part_data = get_data_from_pdf(filepath, file_keep=request.form.get("file_keep"))
-    if part_data is None:
-        return redirect(url_for("main.get_item", part_id=part_id))
+        part_data = get_data_from_pdf(filepath, file_keep=keep_file)
+        if part_data is None:
+            return redirect(url_for("main.get_item", part_id=part_id))
 
-    existing_record = collection.find_one({"part_id": part_id})
-    if existing_record is None:
-        data_record = {"part_id": part_id, "data": part_data, "file_hash": file_hash}
-        collection.insert_one(data_record)
-    else:
-        query_filter = {"part_id": part_id}
-        update_operation = {"$set": {"data": part_data, "file_hash": file_hash}}
-        collection.update_one(query_filter, update_operation)
+        existing_record = collection.find_one({"part_id": part_id})
+        if existing_record is None:
+            data_record = {"part_id": part_id, "data": part_data, "file_hash": file_hash}
+            collection.insert_one(data_record)
+        else:
+            query_filter = {"part_id": part_id}
+            update_operation = {"$set": {"data": part_data, "file_hash": file_hash}}
+            collection.update_one(query_filter, update_operation)
 
-    return redirect(url_for("main.get_item", part_id=part_id))
+        completed = True
+        return redirect(url_for("main.get_item", part_id=part_id))
+    finally:
+        if not keep_file or not completed:
+            remove_file(filepath)
 
 @main_bp.route("/api/suggest")
 @login_required

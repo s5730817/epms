@@ -1,6 +1,7 @@
 import logging
 import hashlib
 import os
+import tempfile
 
 import pdfplumber
 from pdfminer.pdfparser import PDFSyntaxError
@@ -13,16 +14,27 @@ OCR_MIN_CHARS = 50
 logger = logging.getLogger(__name__)
 
 def save_file(file):
-    if file is None:
+    if file is None or not file.filename:
         return None
+    safe_filename = secure_filename(file.filename)
+    if not safe_filename:
+        return None
+
     UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../uploads")
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-    if not file and file.filename:
-        return None
-    filepath = os.path.join(UPLOAD_FOLDER, secure_filename(file.filename))
-    file.save(filepath)
-    get_hash(filepath)
-    return filepath  
+    extension = os.path.splitext(safe_filename)[1]
+    file_descriptor, filepath = tempfile.mkstemp(
+        prefix="datasheet-",
+        suffix=extension,
+        dir=UPLOAD_FOLDER,
+    )
+    os.close(file_descriptor)
+    try:
+        file.save(filepath)
+        return filepath
+    except Exception:
+        remove_file(filepath)
+        raise
 
 
 def get_hash(filepath):
@@ -79,11 +91,16 @@ def extract_text(filepath):
 
 
 def get_data_from_pdf(filepath, file_keep):
-    if not is_digital_pdf(filepath):
-        flash("Something is wrong with the file...")
-        remove_file(filepath)
-        return None
-    part_data = extract_text(filepath)
-    if not file_keep:
-        remove_file(filepath)
-    return part_data
+    parsed_successfully = False
+    try:
+        if not is_digital_pdf(filepath):
+            flash("Something is wrong with the file...")
+            return None
+        part_data = extract_text(filepath)
+        if part_data is None:
+            return None
+        parsed_successfully = True
+        return part_data
+    finally:
+        if not file_keep or not parsed_successfully:
+            remove_file(filepath)
