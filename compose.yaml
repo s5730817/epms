@@ -1,0 +1,35 @@
+services:
+  web:
+    build: .
+    env_file: .env
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - instance:/app/instance
+      - uploads:/app/uploads
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - mongo
+
+  worker:
+    build: .
+    command: ["flask", "--app", "epms", "datasheet-worker"]
+    env_file: .env
+    volumes:
+      - instance:/app/instance
+      - uploads:/app/uploads
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - mongo
+
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  instance:
+  uploads:
+  mongo-data:

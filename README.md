@@ -1,5 +1,49 @@
 # EPMS
 
+## Run with Docker
+
+Install Docker with the Compose plugin. Create or edit the project-root `.env`
+using the settings described below. For the included MongoDB container, set
+`mongo_url=mongodb://mongo:27017`; `localhost` inside a container refers to
+that container, not the host. Set a persistent, random `SECRET_KEY`. For a
+first run without an inference server, set `EPMS_DUMMY_PARSING=1`.
+
+The inference server is not included in the image. To use one running on the
+Docker host, disable dummy parsing and set `local_inference_url` to a reachable
+address such as `http://host.docker.internal:8080`, and set
+`inference_api_key`. The server must listen on an interface reachable from
+containers, not just the host's loopback interface.
+
+Build the image and initialize the empty SQLite database once:
+
+```bash
+docker compose build
+docker compose run --rm web python -c "from epms import create_app; from epms.extensions import db; app = create_app(); app.app_context().push(); db.create_all()"
+docker compose up -d
+```
+
+Open <http://127.0.0.1:5000>. The web service is bound to the host's loopback
+interface; configure a reverse proxy and HTTPS before exposing it remotely.
+The MongoDB service is intended for local use and has no authentication or
+published host port. Use an appropriately secured MongoDB deployment for
+production. The SQLite database, uploads, and MongoDB data are stored in
+separate Docker volumes shared where needed by the web and worker services.
+These volumes are independent of existing host databases and uploads.
+`docker compose down` stops the services without deleting the data; do not use
+`docker compose down -v` unless you intend to delete it.
+
+Use the same image and volumes for administrative commands, for example:
+
+```bash
+docker compose exec web flask --app epms grant-admin user@example.com
+docker compose logs -f web worker
+```
+
+Keep only one web worker/process and one datasheet worker because the search
+cache is per-process and the queue uses a single-worker lock. The image omits
+the local inference runtime and model weights; continue to run the inference
+server separately when needed.
+
 ## How to run
 
 ### 1. Prerequisites
@@ -100,7 +144,8 @@ are queued in SQLite and saved on disk, so they survive logout, browser reloads,
 and app restarts. An interrupted job is retried when the worker restarts.
 Admins can see each part's latest job status on its page. Only one job per part
 can be queued or running at a time; uploads are processed in queue order. The
-page updates the status automatically and offers a reload when processing ends.
+page highlights queued and processing jobs, updates the status automatically,
+and offers a reload when processing ends.
 
 The worker requires access to the same SQLite database and uploads directory as
 the app. Failed uploads and duplicate files are removed; successful files are
