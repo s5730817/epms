@@ -44,6 +44,63 @@ cache is per-process and the queue uses a single-worker lock. The image omits
 the local inference runtime and model weights; continue to run the inference
 server separately when needed.
 
+### Install an inference server for Docker
+
+The following runs the existing `llama-cpp-python` server on a Windows Docker
+host, using the CPU. It is separate from the Docker containers. From a
+PowerShell terminal in the project root:
+
+1. Install Python, CMake, and a C/C++ compiler. Create a virtual environment
+   and install the pinned dependencies (the native package may take time to
+   compile):
+
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
+
+2. Download the model weights if they are not already present:
+
+   ```powershell
+   curl.exe --fail -L -o epms\modules\weights\Qwen2.5-7B-Instruct-Q3_K_M.gguf https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q3_K_M.gguf
+   ```
+
+3. In the project-root `.env`, set the following alongside `mongo_url` and
+   `SECRET_KEY`. Replace the API key with a long, random secret:
+
+   ```dotenv
+   EPMS_DUMMY_PARSING=0
+   local_inference_url=http://host.docker.internal:8080
+   inference_api_key=replace-with-your-inference-api-key
+   ```
+
+4. Start the server in the PowerShell terminal. Enter the same API key when
+   prompted, and leave the terminal open:
+
+   ```powershell
+   $env:API_KEY = Read-Host "Enter the inference API key"
+   Remove-Item Env:CONFIG_FILE -ErrorAction SilentlyContinue
+   .\.venv\Scripts\python.exe -m llama_cpp.server --model epms\modules\weights\Qwen2.5-7B-Instruct-Q3_K_M.gguf --model_alias local --chat_format chatml --n_gpu_layers 0 --host 0.0.0.0 --port 8080
+   ```
+
+   The key is visible while typed. The server listens on all host interfaces so
+   Docker can reach it. Restrict port 8080 with your firewall to trusted clients;
+   the API key is sent over unencrypted HTTP, so use TLS for untrusted networks.
+   The regular `python run_llm.py` launcher binds to localhost by default and
+   does not provide this container-accessible configuration.
+
+5. Start or recreate the app containers after changing `.env`:
+
+   ```powershell
+   docker compose up -d
+   docker compose exec -T worker python -c "from epms import create_app; from epms.services.llm_client import is_alive; app = create_app(); app.app_context().push(); ok = is_alive(); print('Inference server reachable' if ok else 'Inference server unavailable'); raise SystemExit(0 if ok else 1)"
+   ```
+
+   If the check fails, confirm that the server is running, the firewall allows
+   Docker to reach port 8080, and both API keys match. For GPU setup, see the
+   native instructions below; a GPU-enabled build and compatible hardware are
+   required, and `--n_gpu_layers 0` must be changed to enable offloading.
+
 ## How to run
 
 ### 1. Prerequisites
