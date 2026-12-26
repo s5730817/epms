@@ -329,6 +329,50 @@ tr:last-child td {
     font-size: 1.1rem;
 }
 
+.datasheet-status {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    background: #f4f4f4;
+}
+
+.datasheet-status[data-status="queued"],
+.datasheet-status[data-status="running"] {
+    border-color: #2457a6;
+    background: #edf4ff;
+    color: #173c75;
+}
+
+.datasheet-status[data-status="queued"]::before,
+.datasheet-status[data-status="running"]::before {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    content: "";
+}
+
+.datasheet-status[data-status="queued"]::before {
+    background: currentColor;
+}
+
+.datasheet-status[data-status="running"]::before {
+    border-right-color: transparent;
+    animation: datasheet-spin 1s linear infinite;
+}
+
+@keyframes datasheet-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .datasheet-status[data-status="running"]::before {
+        animation: none;
+    }
+}
+
 .inline-form {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

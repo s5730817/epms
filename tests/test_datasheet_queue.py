@@ -67,6 +67,24 @@ def upload(client, part_id, content=b"%PDF-first", keep=False):
     return client.post(f"/parts/{part_id}/datasheet", data=data)
 
 
+@pytest.mark.parametrize(
+    ("status", "message"),
+    [("queued", b"Queued for parsing."), ("running", b"Parsing in progress.")],
+)
+def test_active_job_indicator_on_part_page(app, queue_setup, status, message):
+    client, part_id, _ = queue_setup
+    with app.app_context():
+        upload(client, part_id)
+        db.session.get(DatasheetJob, part_id).status = status
+        db.session.commit()
+    with app.app_context():
+        page = client.get(f"/parts/{part_id}")
+        assert b'class="datasheet-status" role="status"' in page.data
+        assert f'data-status="{status}"'.encode() in page.data
+        assert page.data.index(message) < page.data.index(b"No data extracted yet.")
+        assert b"js/datasheet_status.js" in page.data
+
+
 def test_queued_upload_survives_logout_and_completes(app, queue_setup):
     client, part_id, mongo = queue_setup
     with app.app_context():

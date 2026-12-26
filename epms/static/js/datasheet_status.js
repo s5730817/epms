@@ -6,9 +6,13 @@ async function updateDatasheetStatus() {
         if (!response.ok || response.redirected) throw new Error(`HTTP ${response.status}`);
         const result = await response.json();
         if (result.status === "queued") {
-            statusElement.textContent = "Queued for parsing.";
+            if (statusElement.dataset.status !== result.status) {
+                statusElement.textContent = "Queued for parsing.";
+            }
         } else if (result.status === "running") {
-            statusElement.textContent = "Parsing in progress.";
+            if (statusElement.dataset.status !== result.status) {
+                statusElement.textContent = "Parsing in progress.";
+            }
         } else if (["complete", "failed", "duplicate"].includes(result.status)) {
             const messages = {
                 complete: "Parsing complete. ",
@@ -19,13 +23,16 @@ async function updateDatasheetStatus() {
             link.href = location.href;
             link.textContent = "Reload to view details.";
             statusElement.replaceChildren(messages[result.status], link);
+            statusElement.dataset.status = result.status;
             return;
         } else {
             throw new Error("Unexpected datasheet status");
         }
+        statusElement.dataset.status = result.status;
     } catch (error) {
         console.error("Could not check datasheet status", error);
         statusElement.textContent = "Unable to check parsing status. Reload the page to try again.";
+        statusElement.dataset.status = "error";
         return;
     }
     setTimeout(updateDatasheetStatus, 5000);

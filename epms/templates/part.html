@@ -86,6 +86,16 @@
     <section class="card table-card wide">
         <div class="card-content">
             <h2 class="section-title">Extracted part data</h2>
+            {% if is_admin and job %}
+            <p id="datasheet-status" class="datasheet-status" role="status" data-status="{{ job.status }}" data-status-url="{{ url_for('main.datasheet_status', part_id=part.id) }}">
+                {% if job.status == "queued" %}Queued for parsing.
+                {% elif job.status == "running" %}Parsing in progress.
+                {% elif job.status == "complete" %}Parsing complete.
+                {% elif job.status == "duplicate" %}This datasheet already exists for <a href="{{ url_for('main.part_detail', part_id=job.duplicate_part_id) }}">another part</a>.
+                {% else %}Parsing failed. {{ job.error }}
+                {% endif %}
+            </p>
+            {% endif %}
         </div>
         {% if part_data is not none %}
         <div class="table-wrapper">
@@ -114,16 +124,6 @@
         <section class="card wide">
             <div class="card-content">
                 <h2 class="section-title">Datasheet</h2>
-                {% if job %}
-                <p id="datasheet-status" role="status" data-status-url="{{ url_for('main.datasheet_status', part_id=part.id) }}">
-                    {% if job.status == "queued" %}Queued for parsing.
-                    {% elif job.status == "running" %}Parsing in progress.
-                    {% elif job.status == "complete" %}Parsing complete.
-                    {% elif job.status == "duplicate" %}This datasheet already exists for <a href="{{ url_for('main.part_detail', part_id=job.duplicate_part_id) }}">another part</a>.
-                    {% else %}Parsing failed. {{ job.error }}
-                    {% endif %}
-                </p>
-                {% endif %}
                 <form class="form-stack" id="upload-form" enctype="multipart/form-data" method="POST"
                     action="{{ url_for('main.upload_datasheet', part_id=part.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
